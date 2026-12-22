@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cartórios do Brasil — painel para concursados (Justiça Aberta / CNJ)</title>
+<meta name="description" content="Painel gratuito com as 12.349 serventias extrajudiciais do Brasil (3.096 vagas): situação. concurso. arrecadação. renda estimada. município e lista de preferências para a audiência de escolha.">
+<link rel="canonical" href="https://nkconsultor.github.io/cartorios-brasil/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Cartórios do Brasil">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Cartórios do Brasil — painel para concursados">
+<meta property="og:description" content="Painel gratuito com as 12.349 serventias extrajudiciais do Brasil (3.096 vagas): situação. concurso. arrecadação. renda estimada. município e lista de preferências para a audiência de escolha.">
+<meta property="og:url" content="https://nkconsultor.github.io/cartorios-brasil/">
+<meta property="og:image" content="https://nkconsultor.github.io/cartorios-brasil/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+
+<style>
+:root {
+  --bg: #f6f5f1; --panel: #fff; --fg: #1c1c1a; --muted: #6b6a65; --line: #e2e0da; --soft: #f1efea;
+  --accent: #b4490f; --accent-soft: #fbe6d8; --blue: #2563a8; --ok: #15803d; --bad: #b91c1c; --warn: #a16207; --hl: #fff6db;
+  --q1: #fde4cf; --q2: #f8b98b; --q3: #ee8448; --q4: #cf561a; --q5: #8f3204;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #161615; --panel: #21201e; --fg: #ebe9e4; --muted: #a29f97; --line: #393733; --soft: #2a2926;
+    --accent: #fb923c; --accent-soft: #482914; --blue: #7cb3f0; --ok: #4ade80; --bad: #f87171; --warn: #facc15; --hl: #3a321c;
+    --q1: #4a2a17; --q2: #7c3b16; --q3: #b45317; --q4: #ea7a2c; --q5: #fdba74; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 1440px; margin: 0 auto; padding: 22px 20px 60px; display: flex; flex-direction: column; gap: 18px; }
+h1 { font: 400 28px/1.2 Georgia, "Times New Roman", serif; margin: 0; }
+h2 { font-size: 16px; font-weight: 600; margin: 0 0 10px; }
+h3 { font-size: 14px; font-weight: 600; margin: 16px 0 6px; }
+.lead { color: var(--muted); margin: 6px 0 0; max-width: 100ch; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.kpi .lbl { font-size: 12px; color: var(--muted); }
+.kpi .val { font: 400 22px/1.25 Georgia, serif; margin-top: 3px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.kpi .sub { font-size: 11.5px; color: var(--muted); }
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px 14px; align-items: end; }
+.filters label, .fl { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+select, input[type=search], input[type=number], button { font: inherit; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 6px 9px; }
+button { cursor: pointer; } button:hover { border-color: var(--accent); } button:disabled { opacity: .5; cursor: default; }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 12px; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; user-select: none; }
+.chip[aria-pressed=true] { background: var(--accent); color: #fff; border-color: var(--accent); }
+.check { flex-direction: row !important; align-items: center; gap: 6px !important; color: var(--fg) !important; font-size: 13px !important; }
+.row-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12.5px; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.tab { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 9px 14px; color: var(--muted); font-weight: 600; }
+.tab[aria-selected=true] { color: var(--fg); border-bottom-color: var(--accent); }
+.tab .cnt { font-weight: 400; font-size: 12px; background: var(--soft); padding: 1px 7px; border-radius: 99px; margin-left: 4px; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+th, td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { background: var(--soft); font-weight: 600; white-space: nowrap; cursor: pointer; user-select: none; position: sticky; top: 0; }
+th.sorted::after { content: " ▼"; font-size: 9px; color: var(--accent); } th.sorted.asc::after { content: " ▲"; }
+th.nosort { cursor: default; }
+td.n, th.n { text-align: right; white-space: nowrap; }
+tbody tr.row { cursor: pointer; } tbody tr.row:hover td { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.nm { font-weight: 600; max-width: 360px; }
+.nm small { display: block; font-weight: 400; color: var(--muted); }
+.badge { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 99px; background: var(--soft); color: var(--fg); margin: 1px 3px 1px 0; white-space: nowrap; }
+.b-vago { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.b-int { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+.b-of { background: color-mix(in srgb, var(--blue) 15%, transparent); color: var(--blue); }
+.b-ok { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); font-weight: 600; }
+.b-grave { background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad); font-weight: 600; }
+.b-alerta { background: color-mix(in srgb, var(--warn) 15%, transparent); color: var(--warn); }
+.score { display: inline-flex; align-items: center; gap: 6px; }
+.score .bar { width: 46px; height: 6px; background: var(--soft); border-radius: 3px; overflow: hidden; }
+.score .bar i { display: block; height: 100%; background: var(--accent); }
+.icon { border: none; background: none; padding: 2px 4px; font-size: 16px; line-height: 1; color: var(--muted); }
+.icon.on { color: var(--accent); }
+.pager { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+.note { font-size: 12px; color: var(--muted); }
+.pos { color: var(--ok); } .neg { color: var(--bad); }
+.weights { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px 18px; margin-top: 10px; }
+.weights label { display: grid; grid-template-columns: 1fr 80px 62px; align-items: center; gap: 6px; font-size: 12.5px; }
+.weights output { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+details { margin-top: 12px; } details > summary { cursor: pointer; font-weight: 600; }
+.mapwrap { position: relative; }
+#mapa { width: 100%; display: block; border-radius: 8px; background: var(--soft); touch-action: none; }
+.tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0,0,0,.18); border-radius: 8px; padding: 7px 9px; font-size: 12px; max-width: 320px; z-index: 20; display: none; }
+.tip b { display: block; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: 12px; color: var(--muted); margin: 8px 0; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: middle; margin-right: 4px; }
+.chart { position: relative; } .chart svg { display: block; width: 100%; } .chart text { fill: var(--muted); font-size: 11px; }
+.cmp { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.cmp .col { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--panel); }
+.cmp dl { display: grid; grid-template-columns: auto auto; gap: 4px 10px; margin: 8px 0 0; font-size: 12.5px; }
+.cmp dt { color: var(--muted); } .cmp dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.cmp dd.best { color: var(--ok); font-weight: 600; }
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 8px 14px; border-radius: 8px; font-size: 13px; z-index: 99; display: none; }
+/* ficha */
+.ov { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; z-index: 50; overflow-y: auto; padding: 30px 12px; }
+.ov.open { display: block; }
+.ficha { max-width: 1020px; margin: 0 auto; background: var(--panel); border-radius: 12px; padding: 22px; position: relative; }
+.ficha .close { position: absolute; top: 12px; right: 12px; }
+.ficha h2 { font: 400 22px/1.25 Georgia, serif; margin: 0 110px 4px 0; }
+.mgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin-top: 12px; }
+.mgrid > div { background: var(--soft); border-radius: 8px; padding: 8px 10px; }
+.mgrid .lbl { font-size: 11.5px; color: var(--muted); } .mgrid .v { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mgrid .p { font-size: 11px; color: var(--muted); }
+.vbox { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 10px 12px; border-radius: 0 8px 8px 0; margin-top: 12px; font-size: 13px; }
+.vbox.azul { border-left-color: var(--blue); background: color-mix(in srgb, var(--blue) 9%, transparent); }
+.vbox.alerta { border-left-color: var(--bad); background: color-mix(in srgb, var(--bad) 8%, transparent); }
+.vbox > div + div { margin-top: 4px; }
+.tl { list-style: none; padding: 0; margin: 0; font-size: 12.5px; }
+.tl li { padding: 7px 0; border-bottom: 1px solid var(--line); }
+.tl li.click { cursor: pointer; } .tl li.click:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.tl .d { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 6px; }
+.tl .r { float: right; font-variant-numeric: tabular-nums; margin-left: 8px; }
+.two { display: grid; grid-template-columns: 1fr; gap: 16px; } @media (min-width: 820px) { .two { grid-template-columns: 1fr 1fr; } }
+.conta { font-size: 12.5px; margin-top: 6px; } .conta td { padding: 3px 8px; } .conta td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+footer { font-size: 12px; color: var(--muted); }
+/* minha lista */
+.lp { list-style: none; padding: 0; margin: 0; }
+.lp-item { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); align-items: start; }
+.lp-pos { font: 400 22px/1 Georgia, serif; color: var(--accent); text-align: center; padding-top: 2px; }
+.lp-nome { font-weight: 600; cursor: pointer; } .lp-nome:hover { text-decoration: underline; }
+.lp-num { font-size: 12.5px; margin-top: 3px; font-variant-numeric: tabular-nums; }
+.lp textarea { display: block; width: 100%; min-height: 38px; margin-top: 6px; font: inherit; font-size: 12.5px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 6px 8px; resize: vertical; }
+.lp-mov { display: flex; flex-direction: column; gap: 4px; }
+.lp-mov button { padding: 3px 9px; }
+.lp-nota-print, .so-print { display: none; }
+/* celular */
+.so-mobile, .mbar { display: none; }
+@media (max-width: 760px) {
+  .wrap { padding: 12px 10px 70px; gap: 12px; }
+  h1 { font-size: 21px; }
+  .lead { font-size: 13px; }
+  .mbar { display: flex; gap: 8px; align-items: center; position: sticky; top: 0; z-index: 30; background: var(--bg); padding: 8px 0; }
+  .mbar select { flex: 1; min-width: 0; }
+  #painel-filtros { display: none; }
+  body.filtros-abertos { overflow: hidden; }
+  body.filtros-abertos #painel-filtros { display: block; position: fixed; inset: 0; z-index: 45; overflow-y: auto; border: 0; border-radius: 0; padding: 0 14px 90px; }
+  .fhead { display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; background: var(--panel); padding: 12px 0; z-index: 2; border-bottom: 1px solid var(--line); margin-bottom: 12px; font-size: 16px; }
+  .ffoot { display: block; position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 14px; background: var(--panel); border-top: 1px solid var(--line); z-index: 46; }
+  .ffoot button { width: 100%; padding: 11px; }
+  .filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .filters > * { min-width: 0; }
+  .filters select, .filters input[type=search], #f-atmodo { width: 100%; min-width: 0; }
+  .filters .largo { grid-column: 1 / -1; }
+  .kpis { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .kpi { padding: 9px 11px; } .kpi .val { font-size: 18px; }
+  .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .tab { white-space: nowrap; padding: 9px 10px; }
+  .panel { padding: 12px; }
+  .cards thead { display: none; }
+  .cards, .cards tbody { display: block; }
+  .cards tr.row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 12px 10px 10px; border-bottom: 1px solid var(--line); position: relative; }
+  .cards td { display: block; border: 0; padding: 0; text-align: left !important; white-space: normal; }
+  .cards td[data-label]::before { content: attr(data-label); display: block; font-size: 10.5px; color: var(--muted); }
+  .cards td.c-nome { grid-column: 1 / -1; order: -3; padding-right: 68px; }
+  .cards td.c-cidade { grid-column: 1 / -1; order: -2; color: var(--muted); }
+  .cards td.c-situacao { grid-column: 1 / -1; order: -1; }
+  .cards td.c-nome::before, .cards td.c-cidade::before, .cards td.c-situacao::before, .cards td.c-fav::before, .cards td.c-cmp::before { display: none; }
+  .cards td.c-fav { position: absolute; top: 8px; right: 34px; } .cards td.c-cmp { position: absolute; top: 8px; right: 4px; }
+  .cards td.c-cresc, .cards td.c-conc, .cards td.c-idhm, .cards td.c-colab { display: none; }
+  .cardwrap { border: 0; overflow: visible; }
+  .nm { max-width: none; }
+  .ov { padding: 0; }
+  .ficha { border-radius: 0; min-height: 100%; padding: 14px 14px 40px; }
+  .ficha h2 { font-size: 19px; margin: 0 0 4px; padding-right: 84px; }
+  .ficha .close { position: fixed; top: 10px; right: 10px; z-index: 60; }
+  .mgrid { grid-template-columns: 1fr 1fr; }
+  .weights label { grid-template-columns: 1fr 70px 52px; }
+  .lp-item { grid-template-columns: 26px 1fr auto; gap: 8px; }
+}
+@media print {
+  body.imprime-lista .wrap > *:not(#t-fav) { display: none !important; }
+  body.imprime-lista #t-fav { display: block !important; border: 0; padding: 0; }
+  body.imprime-lista .lp-acoes, body.imprime-lista .lp-mov, body.imprime-lista .lp textarea, body.imprime-lista .vbox { display: none !important; }
+  body.imprime-lista .lp-nota-print, body.imprime-lista .so-print { display: block !important; }
+  .lp-nota-print { white-space: pre-wrap; font-size: 12.5px; margin-top: 4px; font-style: italic; }
+  .lp-item { break-inside: avoid; }
+  .mbar { display: none !important; }
+  .filters, .tabs, .pager, .icon, .row-tools, details, .noprint { display: none !important; }
+  body.ficha-aberta .wrap { display: none !important; }
+  body.ficha-aberta .ov { position: static; display: block; background: none; padding: 0; overflow: visible; }
+  body.ficha-aberta .ficha { max-width: none; padding: 0; border-radius: 0; }
+  .mgrid > div, .tl li, .vbox { break-inside: avoid; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Cartórios do Brasil — painel para concursados</h1>
+    <p class="lead" id="lead">Carregando dados…</p>
+    <p class="note" style="margin:6px 0 0">Atalhos:
+      <a href="#conc=noEdital">vagas no edital do concurso</a> ·
+      <a href="#conc=foraEdital">vagas que ficam para o próximo concurso</a> ·
+      <a href="#sit=todos&amp;at=PT&amp;atmodo=exato&amp;o=arr12">ranking só de Protesto</a> ·
+      <a href="#aba=fav">minha lista</a></p>
+  </header>
+
+  <div class="mbar" id="mbar">
+    <button type="button" id="m-filtros" class="primary">Filtros</button>
+    <select id="m-ordem" aria-label="Ordenar por"></select>
+    <button type="button" id="m-dir" aria-label="Inverter a ordem">↓</button>
+  </div>
+
+  <section class="panel" id="painel-filtros">
+    <div class="fhead so-mobile"><b>Filtros</b><button type="button" id="f-fechar">✕ Fechar</button></div>
+    <div class="filters">
+      <label>Situação
+        <select id="f-sit">
+          <option value="vagos">Vagos (inclui sub judice)</option>
+          <option value="interinos">Com responsável interino</option>
+          <option value="naoprov">Não providos (vago, intervenção, diligência)</option>
+          <option value="providos">Providos (com titular)</option>
+          <option value="todos">Todos</option>
+        </select>
+      </label>
+      <label>Concurso
+        <select id="f-conc">
+          <option value="">Qualquer</option>
+          <option value="noEdital">No edital do concurso (lista oficial)</option>
+          <option value="editalProv">No edital: vaga de provimento</option>
+          <option value="editalRem">No edital: vaga de remoção</option>
+          <option value="foraEdital">Vaga fora do edital atual (próximo concurso)</option>
+          <option value="edital">No concurso em andamento (provável, pela data)</option>
+          <option value="proximo">Vacância após o edital: próximo concurso</option>
+          <option value="ufConcurso">TJ com concurso em andamento</option>
+          <option value="rgvVaga">Vaga na lista do TJ (aguarda concurso)</option>
+          <option value="prov">Lista do TJ: vaga de provimento</option>
+          <option value="rem">Lista do TJ: vaga de remoção</option>
+        </select>
+      </label>
+      <label>Região <select id="f-reg"><option value="">Todas</option></select></label>
+      <label>UF <select id="f-uf"><option value="">Todas</option></select></label>
+      <label>Arrecadação 12m mínima
+        <select id="f-arr">
+          <option value="0">Qualquer</option><option value="300000">R$ 300 mil</option><option value="600000">R$ 600 mil</option>
+          <option value="1000000">R$ 1 milhão</option><option value="2000000">R$ 2 milhões</option><option value="5000000">R$ 5 milhões</option>
+          <option value="10000000">R$ 10 milhões</option>
+        </select>
+      </label>
+      <label>Líquido estimado mínimo/mês
+        <select id="f-liq">
+          <option value="0">Qualquer</option><option value="10000">R$ 10 mil</option><option value="20000">R$ 20 mil</option>
+          <option value="40000">R$ 40 mil</option><option value="80000">R$ 80 mil</option><option value="150000">R$ 150 mil</option>
+        </select>
+      </label>
+      <label>População mínima do município
+        <select id="f-pop">
+          <option value="0">Qualquer</option><option value="20000">20 mil</option><option value="50000">50 mil</option>
+          <option value="100000">100 mil</option><option value="300000">300 mil</option><option value="1000000">1 milhão</option>
+        </select>
+      </label>
+      <label>Até a capital (de carro)
+        <select id="f-dist">
+          <option value="0">Qualquer</option><option value="50">50 km</option><option value="100">100 km</option>
+          <option value="200">200 km</option><option value="400">400 km</option><option value="700">700 km</option>
+        </select>
+      </label>
+      <label>IDH-M mínimo
+        <select id="f-idhm">
+          <option value="0">Qualquer</option><option value="0.6">0,600 (médio)</option><option value="0.65">0,650</option>
+          <option value="0.7">0,700 (alto)</option><option value="0.75">0,750</option><option value="0.8">0,800 (muito alto)</option>
+        </select>
+      </label>
+      <label>Novidades
+        <select id="f-novo">
+          <option value="0">Todas as serventias</option><option value="30">Mudou nos últimos 30 dias</option>
+          <option value="90">Mudou nos últimos 90 dias</option><option value="180">Mudou nos últimos 6 meses</option>
+          <option value="365">Mudou nos últimos 12 meses</option>
+        </select>
+      </label>
+      <label>Minha cidade <input type="search" id="f-orig" list="l-mun" placeholder="Digite e escolha na lista" autocomplete="off"><datalist id="l-mun"></datalist></label>
+      <label>Distância da minha cidade
+        <select id="f-km">
+          <option value="0">Qualquer</option><option value="50">até 50 km</option><option value="100">até 100 km</option><option value="200">até 200 km</option>
+          <option value="300">até 300 km</option><option value="500">até 500 km</option><option value="800">até 800 km</option>
+        </select>
+      </label>
+      <label class="largo">Buscar <input type="search" id="f-busca" placeholder="Cidade, nome, CNS, responsável"></label>
+      <div class="fl">
+        <label class="check"><input type="checkbox" id="f-ofic" checked> Ocultar oficializados/públicos</label>
+        <label class="check"><input type="checkbox" id="f-ativo" checked> Só serventias ativas</label>
+        <label class="check"><input type="checkbox" id="f-grave"> Ocultar alertas graves</label>
+      </div>
+    </div>
+    <div style="margin-top:12px" class="fl">Atribuições
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+        <div class="chips" id="f-atrib"></div>
+        <select id="f-atmodo" aria-label="Modo das atribuições">
+          <option value="todas">contém todas as marcadas</option>
+          <option value="alguma">contém alguma das marcadas</option>
+          <option value="exato">exatamente as marcadas</option>
+        </select>
+        <button id="limpar" type="button">Limpar filtros</button>
+      </div>
+    </div>
+    <div class="row-tools">
+      <span class="note">Os filtros ficam no endereço da página:</span>
+      <button id="b-link" type="button">Copiar link desta busca</button>
+      <button id="b-salvar" type="button">Salvar busca</button>
+      <select id="b-lista" aria-label="Buscas salvas"></select>
+      <button id="b-del" type="button" disabled>Excluir busca</button>
+    </div>
+    <details>
+      <summary>Nota de atratividade: ajuste o que é importante para você</summary>
+      <p class="note">Cada critério vira um percentil (0 a 100) entre todas as serventias ativas do Brasil. A nota é a média ponderada pelos pesos abaixo (0 desliga o critério).</p>
+      <div class="weights" id="pesos"></div>
+    </details>
+    <details>
+      <summary>Renda líquida estimada: premissas (ajuste)</summary>
+      <p class="note">O CNJ publica só a receita bruta. O líquido é uma estimativa: receita − ISS − repasses − custeio − folha (CLT com encargos + demais colaboradores) − IR. <span id="prem-fonte-sal">O salário médio padrão vem do IBGE (CEMPRE 2024, atividade "cartórios", média nacional com 13º e férias diluídos).</span> Ajuste ao que você sabe do seu estado: em muitos TJs taxas e fundos são cobrados por fora e não entram na arrecadação declarada, por isso "repasses" começa em 0%.</p>
+      <div class="weights" id="prem"></div>
+    </details>
+    <div class="ffoot so-mobile"><button type="button" class="primary" id="f-ver">Ver resultados</button></div>
+  </section>
+
+  <section class="kpis" id="kpis"></section>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="lista" aria-selected="true">Lista e ranking</button>
+    <button class="tab" role="tab" data-tab="mapa">Mapa</button>
+    <button class="tab" role="tab" data-tab="uf">Por estado</button>
+    <button class="tab" role="tab" data-tab="mudou">O que mudou <span class="cnt" id="n-mud">0</span></button>
+    <button class="tab" role="tab" data-tab="comparar">Comparar <span class="cnt" id="n-cmp">0</span></button>
+    <button class="tab" role="tab" data-tab="fav">Minha lista <span class="cnt" id="n-fav">0</span></button>
+    <button class="tab" role="tab" data-tab="sobre">Sobre os dados</button>
+  </nav>
+
+  <section id="t-lista" class="panel">
+    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+      <span class="note" id="cont"></span>
+      <span style="display:flex;gap:8px"><button id="csv" type="button">Baixar CSV da lista</button></span>
+    </div>
+    <div class="tablewrap cardwrap"><table id="tab" class="cards"><thead><tr></tr></thead><tbody></tbody></table></div>
+    <div class="pager"><span id="pg-info"></span><span><button id="pg-prev" type="button">‹ Anterior</button> <button id="pg-next" type="button">Próxima ›</button></span></div>
+  </section>
+
+  <section id="t-mapa" class="panel" hidden>
+    <div class="legend" id="map-leg"></div>
+    <div class="mapwrap"><canvas id="mapa"></canvas><div class="tip" id="map-tip"></div></div>
+    <p class="note">Cada ponto é uma serventia na sede do seu município (pontos da mesma cidade se sobrepõem). Role para dar zoom, arraste para mover, clique num ponto para abrir a ficha. <button id="map-reset" type="button">Reiniciar visão</button></p>
+  </section>
+
+  <section id="t-uf" class="panel" hidden>
+    <p class="note">Conta todas as situações (vagas e providas) e aplica os demais filtros, exceto Situação, Região e UF. As colunas da lista de vacâncias (RGV) vêm do Painel Nacional de Vacâncias do CNJ. Clique num estado para filtrar a lista por ele.</p>
+    <div class="tablewrap"><table id="tab-uf"><thead><tr></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section id="t-mudou" class="panel" hidden>
+    <div class="filters" style="margin-bottom:12px">
+      <label>Período <select id="m-dias"><option value="30">Últimos 30 dias</option><option value="90" selected>Últimos 90 dias</option><option value="180">Últimos 6 meses</option><option value="365">Últimos 12 meses</option><option value="548">Últimos 18 meses</option></select></label>
+      <label>Tipo de mudança <select id="m-tipo"><option value="">Todos</option></select></label>
+    </div>
+    <div class="kpis" id="m-kpis"></div>
+    <p class="note" id="m-info" style="margin:10px 0"></p>
+    <div class="tablewrap"><table id="tab-mudou"><thead><tr><th class="nosort">Data</th><th class="nosort">Serventia</th><th class="nosort">Cidade/UF</th><th class="nosort">Mudança</th><th class="nosort">Detalhe</th></tr></thead><tbody></tbody></table></div>
+    <div class="pager"><span id="m-pg-info"></span><span><button id="m-prev" type="button">‹ Anterior</button> <button id="m-next" type="button">Próxima ›</button></span></div>
+  </section>
+
+  <section id="t-comparar" class="panel" hidden>
+    <p class="note">Marque até 4 serventias com ⇆ na lista ou na ficha. O melhor valor de cada linha fica em verde.</p>
+    <div class="cmp" id="cmp"></div>
+    <h3>Arrecadação semestral</h3>
+    <div class="legend" id="cmp-leg"></div>
+    <div class="chart" id="cmp-chart"></div>
+  </section>
+
+  <section id="t-fav" class="panel" hidden>
+    <h2 class="so-print" id="lp-titulo">Minha lista de preferências</h2>
+    <div class="lp-acoes" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
+      <span class="note">Sua lista para a audiência de escolha: ponha na ordem de preferência (▲▼) e anote o que importa. Fica salva neste navegador. Use ☆ na lista ou na ficha para incluir.</span>
+      <span style="display:flex;gap:8px;flex-wrap:wrap">
+        <button id="lp-pdf" type="button">🖨 Imprimir / salvar PDF</button>
+        <button id="fav-csv" type="button">Baixar CSV</button>
+        <button id="lp-link" type="button">🔗 Copiar link da lista</button>
+      </span>
+    </div>
+    <div id="lp-recebida"></div>
+    <ol class="lp" id="lp"></ol>
+  </section>
+
+  <section id="t-sobre" class="panel" hidden>
+    <h2>De onde vêm os números</h2>
+    <ul class="note" style="font-size:13px">
+      <li><b>Serventias, situação, responsável, arrecadação, colaboradores, decisões:</b> API pública do Justiça Aberta (CNJ), a mesma do site justicaaberta.cnj.jus.br.</li>
+      <li><b>Arrecadação 12 meses:</b> soma de <span id="s-jan"></span>, declarada pela própria serventia. É receita <b>bruta</b>: o CNJ não publica despesas.</li>
+      <li><b>Líquido estimado:</b> conta feita no seu navegador com as premissas que você ajusta (ISS, repasses, custeio, folha e IR). É uma ordem de grandeza, não o lucro real. Serventias com interino têm a renda do interino limitada ao teto (90,25% do subsídio de ministro do STF), o excedente vai ao Tribunal; o titular aprovado em concurso não tem esse limite.</li>
+      <li><b>Vaga desde:</b> data da primeira decisão da sequência atual de decisões "VAGO" no histórico do CNJ. <b>Motivo</b> é o texto dessa decisão.</li>
+      <li><b>Edital do concurso:</b> nos estados em que o anexo do edital traz o CNS (BA, MS, RN, MT e PA), o painel lê a lista de serventias oferecidas e marca cada uma como "no edital do concurso", com o critério (provimento ou remoção); as vagas que não estão no anexo ficam como "fora do edital atual". Em MG, PE e MA a lista não foi lida e vale a regra da data abaixo. A situação de cada concurso (andamento, suspensão) está na ficha.</li>
+      <li><b>Tempo até ter titular:</b> para cada estado, a mediana do tempo entre o início de um período vago e a posse do titular seguinte, pelo histórico de responsáveis do CNJ, nas posses a partir de 2016. Só entram as serventias que já receberam titular, então a espera real tende a ser maior.</li>
+      <li><b>Distância da minha cidade:</b> linha reta entre as sedes dos municípios (IBGE). Por estrada costuma ser 20% a 40% maior.</li>
+      <li><b>Premissas por estado:</b> onde a lei estadual destina parte dos emolumentos a terceiros "por dentro" (caso de SP, Lei 11.331/2002), o painel já desconta essa parte. O salário dos colaboradores de cada estado segue a RAIS (mediana dos contratos CLT em cartórios, atividade 6912-5, sem aprendizes e estatutários), quando disponível. Tudo pode ser ajustado por estado.</li>
+      <li><b>Salário em cartórios (RAIS):</b> a RAIS cobre os empregados registrados pelo titular como pessoa física, que o cadastro de empresas do IBGE não alcança. É a remuneração média mensal de cada contrato no ano, sem o 13º; o painel mostra a mediana do estado e do município (com pelo menos 5 contratos). Não separa por especialidade: o protesto e as notas de uma cidade entram juntos.</li>
+      <li><b>Concurso e lista de vacâncias (RGV):</b> pelo Provimento CN/CNJ 219/2026, cada TJ publica a Relação Geral de Vacâncias e envia ao Painel Nacional de Vacâncias do CNJ. Este painel lê esse painel (situação de cada TJ) e o PDF da lista de cada tribunal. Quando a lista traz o CNS, cada serventia recebe a situação, o critério (provimento ou remoção) e a data que aparecem nela. É uma leitura automática de PDF: confira sempre na lista oficial (link na ficha). Nos TJs com concurso em andamento e data do edital conhecida, vacâncias anteriores ao edital são marcadas como "provável no concurso" e as posteriores como "próximo concurso" (art. 7º do Provimento 219).</li>
+      <li><b>Menção a edital/concurso:</b> alguma decisão do CNJ desde a vacância cita "edital" ou "concurso". É só uma pista.</li>
+      <li><b>Alertas:</b> sub judice; intervenção nos últimos 5 anos; extinta/anexada na lista do TJ; arrecadação zerada ou não declarada; queda maior que 30% em 12 meses; receita muito oscilante (CV ≥ 50%); 4 ou mais responsáveis em 10 anos; e divergência entre CNJ e lista do TJ.</li>
+      <li><b>Concorrência local:</b> outras serventias ativas do mesmo município com pelo menos uma atribuição em comum. "Participação" é a fatia da serventia na arrecadação somada delas.</li>
+      <li><b>O que mudou:</b> vacâncias, provimentos, intervenções e novos responsáveis registrados no histórico do CNJ nos últimos 18 meses, mais as diferenças entre esta coleta e a anterior (situação, responsável, arrecadação), quando houver coleta anterior salva.</li>
+      <li><b>Serventias parecidas:</b> mesmas atribuições (índice de Jaccard), arrecadação e porte da cidade próximos (escala logarítmica), com leve preferência pela mesma região.</li>
+      <li><b>Município:</b> população estimada <span id="s-pop"></span> e PIB 2023 (IBGE); IDH-M 2010 (Atlas do Desenvolvimento Humano/PNUD, último disponível por município); homicídios: óbitos por agressão e intervenção legal por local de residência (SIM/DATASUS), média anual de <span id="s-hom"></span>, por 100 mil habitantes; cursos de graduação presenciais (INEP, Censo da Educação Superior <span id="s-ies"></span>); aeroportos com voo regular (OurAirports, distância em linha reta); distância e tempo de carro até a capital e até a cidade de 100 mil habitantes ou mais mais próxima (rotas do OSRM/OpenStreetMap, a partir da sede do município).</li>
+      <li><b>Mudança no formulário do CNJ (julho/2026):</b> a partir do manual de 06/07/2026 o cartório declara receita própria, receitas de terceiros (fundos, taxas, ISS) e despesas, e marca uma faixa de arrecadação. Os valores do 1º semestre de 2026 ainda vieram exatos; se a consulta pública passar a mostrar só faixas, a arrecadação dos semestres novos pode ficar em branco aqui até o painel ser ajustado.</li>
+      <li>Os dados são autodeclarados ou lidos automaticamente: confira valores muito fora da curva e sempre confirme no edital e no próprio cartório.</li>
+    </ul>
+    <p class="note" id="s-gerado"></p>
+  </section>
+
+  <footer id="rodape"></footer>
+</div>
+
+<div class="ov" id="ov"><div class="ficha" id="ficha" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const D0 = /*__DADOS__*/null;
+// ---------- utilidades
+const brl = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL', maximumFractionDigits: 0});
+const brlC = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL', notation: 'compact', maximumFractionDigits: 1});
+const int = new Intl.NumberFormat('pt-BR', {maximumFractionDigits: 0});
+const intC = new Intl.NumberFormat('pt-BR', {notation: 'compact', maximumFractionDigits: 1});
+const dec1 = new Intl.NumberFormat('pt-BR', {maximumFractionDigits: 1, minimumFractionDigits: 1});
+const dec3 = new Intl.NumberFormat('pt-BR', {maximumFractionDigits: 3, minimumFractionDigits: 3});
+const pct = new Intl.NumberFormat('pt-BR', {style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero'});
+const pct0 = new Intl.NumberFormat('pt-BR', {style: 'percent', maximumFractionDigits: 0});
+const fmtAnos = a => a == null ? '—' : a < 1 ? `${Math.max(1, Math.round(a * 12))} ${Math.round(a * 12) === 1 ? 'mês' : 'meses'}` : `${a.toLocaleString('pt-BR', {maximumFractionDigits: 1})} ${a < 2 ? 'ano' : 'anos'}`;
+const fmtMin = m => m == null ? '' : m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`;
+const dt = s => s ? s.slice(0, 10).split('-').reverse().join('/') : '—';
+const $ = s => document.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const k in attrs) { if (attrs[k] == null) continue; if (k === 'class') e.className = attrs[k]; else if (k.startsWith('on')) e[k] = attrs[k]; else e.setAttribute(k, attrs[k]); } for (const k of kids.flat(Infinity)) if (k != null && k !== false) e.append(k); return e; };
+const svgEl = (tag, attrs = {}) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+const median = a => { const v = a.filter(x => x != null).sort((x, y) => x - y); if (!v.length) return null; const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
+const norm = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const toast = t => { const e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', 2200); };
+const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const recuperar = (k, p) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : p; } catch (e) { return p; } };
+
+(async function iniciar() {
+// ---------- carga dos dados (embutidos no arquivo único; buscados sob demanda no site)
+let D = D0;
+if (!D) {
+  try { D = await (await fetch('dados/base.json')).json(); }
+  catch (e) { $('#lead').textContent = 'Não foi possível carregar os dados. Se você abriu o index.html direto do disco, use o arquivo painel_nacional.html (dados embutidos) ou abra pelo endereço do site.'; return; }
+}
+const SITE = !!D.site;
+if (SITE) { D.hist = {}; D.det = {}; }
+const ufsCarregadas = new Set();
+async function garantirUf(ufs) {
+  if (!SITE) return;
+  const falta = [...new Set(ufs)].filter(u => u && !ufsCarregadas.has(u));
+  await Promise.all(falta.map(async u => { const j = await (await fetch(`dados/uf/${u}.json`)).json(); Object.assign(D.hist, j.hist); Object.assign(D.det, j.det); ufsCarregadas.add(u); }));
+}
+
+// ---------- dados
+const MC = D.mun.cols;
+const R = D.rows.map(a => {
+  const o = {}; D.cols.forEach((c, i) => o[c] = a[i]);
+  const m = D.mun.rows[o.ibge]; MC.forEach((c, i) => o[c] = m ? m[i] : null);
+  o.capDist = o.capital ? 0 : (o.capKm ?? o.distCap ?? null);
+  o.alertas = o.alertas ? o.alertas.split(',') : [];
+  return o;
+});
+const BY = new Map(R.map(r => [r.cns, r]));
+const ATRIB = [['N', 'Notas'], ['PT', 'Protesto'], ['RI', 'Imóveis'], ['RCPN', 'Civil (Pessoas Naturais)'], ['RTD', 'Títulos e Documentos'], ['RCPJ', 'Pessoas Jurídicas'], ['DIST', 'Distribuição'], ['RIT', 'Interdições e Tutelas'], ['RCM', 'Contratos Marítimos']];
+const ATRIB_NOME = Object.fromEntries(ATRIB);
+const REGIOES = ['Norte', 'Nordeste', 'Centro-Oeste', 'Sudeste', 'Sul'];
+const UFS = [...new Set(R.map(r => r.uf))].filter(Boolean).sort();
+const UF_REG = Object.fromEntries(R.map(r => [r.uf, r.regiao]));
+const isVago = r => (r.situacao || '').startsWith('VAGO');
+const isOfic = r => r.tipo === 'OFICIALIZADO' || r.tipo === 'PUBLICO';
+for (const r of R) r._busca = norm(`${r.nome} ${r.cidade} ${r.uf} ${r.cns} ${r.resp}`);
+const ALERTAS = {
+  sj: ['Sub judice', 'A situação da serventia está em discussão judicial: a outorga pode demorar ou mudar.', 1],
+  iv: ['Intervenção', 'Está ou esteve sob intervenção nos últimos 5 anos.', 1],
+  ex: ['Extinta/anexada na lista do TJ', 'A lista de vacâncias do TJ indica extinção, anexação ou desativação.', 1],
+  z: ['Arrecadação zerada', 'Declarou arrecadação zero no último semestre.', 1],
+  sd: ['Sem arrecadação declarada', 'Não declarou arrecadação em algum dos dois últimos semestres.', 0],
+  q: ['Queda forte', 'A arrecadação dos últimos 12 meses caiu mais de 30% em relação aos 12 anteriores.', 0],
+  os: ['Receita oscilante', 'A arrecadação semestral varia muito (CV ≥ 50%): confira se não há erro de declaração.', 0],
+  rt: ['Rotatividade', 'Quatro ou mais responsáveis assumiram nos últimos 10 anos.', 0],
+  dv: ['CNJ e TJ divergem', 'A situação no Justiça Aberta é diferente da lista de vacâncias do TJ.', 0],
+};
+const temGrave = r => r.alertas.some(a => ALERTAS[a]?.[2]);
+const CONC = {noEdital: ['no edital do concurso', 'b-ok'], foraEdital: ['fora do edital atual', 'b-int'], edital: ['no concurso (provável)', 'b-ok'], proximo: ['próximo concurso', 'b-int'], ufConcurso: ['TJ em concurso', 'b-int'], rgvVaga: ['vaga na lista do TJ', 'b-of']};
+const EVT = {vaga: ['Ficou vaga', 'b-vago'], provida: ['Provida', 'b-ok'], resp: ['Novo responsável', 'b-of'], interv: ['Intervenção', 'b-grave'], situacao: ['Mudou de situação', 'b-int'], arrec: ['Arrecadação mudou', 'b-alerta'], nova: ['Nova no CNJ', 'b-of'], saiu: ['Saiu/inativada', 'b-grave']};
+const ULT_EVT = new Map();
+for (const e of D.eventos) if (!ULT_EVT.has(e[1]) || ULT_EVT.get(e[1]) < e[0]) ULT_EVT.set(e[1], e[0]);
+const BASE_DIA = new Date((D.geradoIso || new Date().toISOString().slice(0, 10)) + 'T12:00:00');
+const diasAtras = n => new Date(BASE_DIA - n * 864e5).toISOString().slice(0, 10);
+
+// ---------- renda líquida estimada
+const PREM_PADRAO = D.premissas;
+let prem = {...PREM_PADRAO, ...recuperar('cart_prem', {})};
+const PREM_UF = D.premUF || {};                 // regra de cada estado (lei de emolumentos, salário da RAIS)
+let premUsuarioUF = recuperar('cart_prem_uf', {}); // ajustes do usuário por estado
+const soRegistroCivil = r => (r.atrib || []).length && r.atrib.every(a => a === 'RCPN' || a === 'RIT');
+function premDe(uf, r) {
+  const e = PREM_UF[uf] || {}, u = premUsuarioUF[uf] || {};
+  const p = {...prem};
+  if (e.salRel != null) p.sal = Math.round(prem.sal * e.salRel / 10) * 10;  // salário relativo ao do Brasil (RAIS)
+  if (e.rep != null) p.rep = r && e.repRCPN != null && soRegistroCivil(r) ? e.repRCPN : e.rep;
+  return {...p, ...u};
+}
+function contaLiquido(r) {
+  if (r.arr12 == null || r.colab == null) return null;
+  const P = premDe(r.uf, r);
+  const b = r.arr12, clt = Math.min(r.clt ?? 0, r.colab), outros = Math.max(0, r.colab - clt);
+  const iss = b * P.iss / 100, rep = b * P.rep / 100, cus = b * P.custeio / 100;
+  const fClt = clt * P.sal * 12 * (1 + P.enc / 100), fOut = outros * P.naoClt * 12;
+  const antes = b - iss - rep - cus - fClt - fOut, ir = Math.max(0, antes) * P.ir / 100;
+  return {b, iss, rep, cus, fClt, fOut, clt, outros, antes, ir, liq: antes - ir, P};
+}
+const calcLiq = () => { for (const r of R) { const c = contaLiquido(r); r.liqMes = c ? Math.round(c.liq / 12) : null; } };
+calcLiq();
+
+// ---------- percentis e nota
+const CRIT = [
+  ['arr12', 'Renda (arrecadação 12m)', 5, 1],
+  ['liqMes', 'Líquido estimado', 0, 1],
+  ['cresc', 'Crescimento da receita', 2, 1],
+  ['cv', 'Estabilidade da receita', 2, -1],
+  ['porColab', 'Arrecadação por colaborador', 1, 1],
+  ['conc', 'Pouca concorrência no município', 1, -1],
+  ['pop', 'Tamanho da cidade', 1, 1],
+  ['pibpc', 'PIB per capita da cidade', 1, 1],
+  ['idhm', 'IDH-M da cidade', 1, 1],
+  ['hom', 'Segurança (menos homicídios)', 1, -1],
+  ['capDist', 'Proximidade da capital', 1, -1],
+  ['aeroKm', 'Proximidade de aeroporto', 0, -1],
+  ['cursos', 'Ensino superior na cidade', 0, 1],
+];
+const ATIVOS = R.filter(r => r.status === 'Ativo');
+function calcPct(chaves) {
+  for (const [k, , , dir] of CRIT) {
+    if (chaves && !chaves.includes(k)) continue;
+    const vals = ATIVOS.map(r => r[k]).filter(v => v != null).sort((a, b) => a - b);
+    const n = vals.length;
+    const rank = v => { let lo = 0, hi = n; while (lo < hi) { const m = (lo + hi) >> 1; if (vals[m] < v) lo = m + 1; else hi = m; } return lo; };
+    for (const r of R) {
+      if (r[k] == null || !n) { r['p_' + k] = null; continue; }
+      const p = rank(r[k]) / Math.max(1, n - 1);
+      r['p_' + k] = Math.round(100 * (dir > 0 ? p : 1 - p));
+    }
+  }
+}
+calcPct();
+const PESOS_PADRAO = Object.fromEntries(CRIT.map(c => [c[0], c[2]]));
+let pesos = {...PESOS_PADRAO, ...recuperar('cart_pesos', {})};
+function calcNota() {
+  for (const r of R) {
+    let s = 0, w = 0;
+    for (const [k] of CRIT) { const p = r['p_' + k]; if (p != null && pesos[k] > 0) { s += p * pesos[k]; w += pesos[k]; } }
+    r.nota = w ? Math.round(s / w) : null;
+  }
+}
+
+// ---------- estado (espelhado no endereço da página)
+const PADRAO = {sit: 'vagos', conc: '', reg: '', uf: '', arr: 0, liq: 0, pop: 0, dist: 0, idhm: 0, novo: 0, busca: '', ofic: true, ativo: true, grave: false, atmodo: 'todas', orig: '', km: 0};
+const CTRL = {sit: '#f-sit', conc: '#f-conc', reg: '#f-reg', uf: '#f-uf', arr: '#f-arr', liq: '#f-liq', pop: '#f-pop', dist: '#f-dist', idhm: '#f-idhm', novo: '#f-novo', busca: '#f-busca', ofic: '#f-ofic', ativo: '#f-ativo', grave: '#f-grave', atmodo: '#f-atmodo', km: '#f-km'};
+const est = {...PADRAO, atribs: new Set(), ordem: 'nota', asc: false, pag: 0, tab: 'lista'};
+let fichaAberta = null;
+const PAG = 50;
+let favs = new Set(recuperar('cart_favs', []));
+let cmp = [];
+const salvarFavs = () => { guardar('cart_favs', [...favs]); $('#n-fav').textContent = favs.size; };
+let notas = recuperar('cart_notas', {});
+let listaRecebida = null;
+const toggleFav = cns => { favs.has(cns) ? favs.delete(cns) : favs.add(cns); salvarFavs(); render(); };
+const toggleCmp = cns => { const i = cmp.indexOf(cns); if (i >= 0) cmp.splice(i, 1); else { if (cmp.length >= 4) cmp.shift(); cmp.push(cns); } $('#n-cmp').textContent = cmp.length; render(); };
+
+function paraHash() {
+  const p = new URLSearchParams();
+  for (const k in PADRAO) if (est[k] !== PADRAO[k]) p.set(k, est[k] === true ? '1' : est[k] === false ? '0' : est[k]);
+  if (est.atribs.size) p.set('at', [...est.atribs].join(','));
+  if (est.ordem !== 'nota' || est.asc) p.set('o', est.ordem + (est.asc ? ':asc' : ''));
+  if (est.tab !== 'lista') p.set('aba', est.tab);
+  if (fichaAberta) p.set('f', fichaAberta);
+  return p.toString();
+}
+function deHash(h) {
+  const p = new URLSearchParams((h || '').replace(/^#/, ''));
+  Object.assign(est, PADRAO, {atribs: new Set(), ordem: 'nota', asc: false, pag: 0, tab: 'lista'});
+  for (const [k, v] of p) {
+    if (k in PADRAO) est[k] = typeof PADRAO[k] === 'boolean' ? v === '1' : typeof PADRAO[k] === 'number' ? (Number(v) || 0) : v;
+    else if (k === 'at') est.atribs = new Set(v.split(',').filter(a => ATRIB_NOME[a]));
+    else if (k === 'o') { const [o, d] = v.split(':'); est.ordem = o; est.asc = d === 'asc'; }
+    else if (k === 'aba' && $('#t-' + v)) est.tab = v;
+  }
+  return p.get('f');
+}
+const escreveHash = () => { const h = paraHash(); try { history.replaceState(null, '', location.pathname + location.search + (h ? '#' + h : '')); } catch (e) {} };
+
+function passaSit(r) {
+  switch (est.sit) {
+    case 'vagos': return isVago(r);
+    case 'interinos': return /interino/i.test(r.sitResp || '');
+    case 'naoprov': return r.situacao && r.situacao !== 'PROVIDO';
+    case 'providos': return r.situacao === 'PROVIDO';
+    default: return true;
+  }
+}
+function filtra(ignorarLocal = false, ignorarSit = false) {
+  const q = norm(est.busca), at = [...est.atribs], limNovo = est.novo ? diasAtras(est.novo) : null;
+  return R.filter(r => {
+    if (est.ativo && r.status !== 'Ativo') return false;
+    if (est.ofic && isOfic(r)) return false;
+    if (!ignorarSit && !passaSit(r)) return false;
+    if (!ignorarLocal) { if (est.reg && r.regiao !== est.reg) return false; if (est.uf && r.uf !== est.uf) return false; }
+    if (est.arr && !(r.arr12 >= est.arr)) return false;
+    if (est.liq && !(r.liqMes >= est.liq)) return false;
+    if (est.pop && !(r.pop >= est.pop)) return false;
+    if (est.dist && !(r.capDist != null && r.capDist <= est.dist)) return false;
+    if (est.idhm && !(r.idhm >= est.idhm)) return false;
+    if (est.km && est.orig && !(r.distOrig != null && r.distOrig <= est.km)) return false;
+    if (est.conc) {
+      if (est.conc === 'prov' || est.conc === 'rem') { if (!(r.rgvSit === 'Vaga' && r.rgvCrit === (est.conc === 'prov' ? 'Provimento' : 'Remoção'))) return false; }
+      else if (est.conc === 'editalProv' || est.conc === 'editalRem') { if (!(r.concurso === 'noEdital' && r.editalCrit === (est.conc === 'editalProv' ? 'Provimento' : 'Remoção'))) return false; }
+      else if (r.concurso !== est.conc) return false;
+    }
+    if (limNovo && !(ULT_EVT.get(r.cns) >= limNovo)) return false;
+    if (est.grave && temGrave(r)) return false;
+    if (at.length) {
+      const s = r.atrib || [];
+      if (est.atmodo === 'todas' && !at.every(a => s.includes(a))) return false;
+      if (est.atmodo === 'alguma' && !at.some(a => s.includes(a))) return false;
+      if (est.atmodo === 'exato' && !(s.length === at.length && at.every(a => s.includes(a)))) return false;
+    }
+    if (q && !r._busca.includes(q)) return false;
+    return true;
+  });
+}
+
+// ---------- controles
+const fReg = $('#f-reg'); REGIOES.forEach(r => fReg.append(new Option(r, r)));
+const fUf = $('#f-uf');
+const preencheUf = (valor = est.uf) => { fUf.replaceChildren(new Option('Todas', '')); UFS.filter(u => !est.reg || UF_REG[u] === est.reg).forEach(u => fUf.append(new Option(u, u))); fUf.value = [...fUf.options].some(o => o.value === valor) ? valor : ''; est.uf = fUf.value; };
+const chips = $('#f-atrib');
+for (const [s, n] of ATRIB) { const c = el('button', {class: 'chip', type: 'button', 'aria-pressed': 'false', title: n}, `${s} · ${n}`); c.onclick = () => { est.atribs.has(s) ? est.atribs.delete(s) : est.atribs.add(s); c.setAttribute('aria-pressed', est.atribs.has(s)); est.pag = 0; render(); }; c.dataset.s = s; chips.append(c); }
+for (const [k, sel] of Object.entries(CTRL)) {
+  const e = $(sel);
+  e.addEventListener(e.type === 'search' ? 'input' : 'change', () => {
+    const v = e.type === 'checkbox' ? e.checked : e.value;
+    est[k] = typeof PADRAO[k] === 'number' ? Number(v) : v; est.pag = 0;
+    if (k === 'reg') preencheUf();
+    render();
+  });
+}
+function escreveControles() {
+  fReg.value = est.reg; preencheUf(est.uf);
+  $('#f-orig').value = CID.has(est.orig) ? rotCid(CID.get(est.orig)) : '';
+  for (const [k, sel] of Object.entries(CTRL)) { if (k === 'reg' || k === 'uf') continue; const e = $(sel); if (e.type === 'checkbox') e.checked = est[k]; else e.value = String(est[k]); }
+  chips.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', est.atribs.has(c.dataset.s)));
+}
+function aplicaAba() { document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x.dataset.tab === est.tab)); document.querySelectorAll('[id^=t-]').forEach(s => s.hidden = s.id !== 't-' + est.tab); }
+$('#limpar').onclick = () => { const aba = est.tab, orig = est.orig; deHash(''); est.tab = aba; est.orig = orig; escreveControles(); render(); };
+
+// ---------- distância da minha cidade (linha reta entre as sedes dos municípios)
+const CID = new Map((D.cidades || []).map(c => [String(c[0]), {nome: c[1], uf: c[2], lat: c[3], lon: c[4]}]));
+const rotCid = c => `${c.nome}/${c.uf}`;
+const PORROT = new Map([...CID].map(([i, c]) => [norm(rotCid(c)), i]));
+$('#f-orig').addEventListener('focus', () => {
+  const dl = $('#l-mun'); if (dl.options.length) return;
+  const f = document.createDocumentFragment(); for (const c of CID.values()) f.append(el('option', {value: rotCid(c)})); dl.append(f);
+});
+const kmReta = (a, b) => { const g = Math.PI / 180, h = Math.sin((b.lat - a.lat) * g / 2) ** 2 + Math.cos(a.lat * g) * Math.cos(b.lat * g) * Math.sin((b.lon - a.lon) * g / 2) ** 2; return 2 * 6371 * Math.asin(Math.sqrt(h)); };
+let origCalc = null;
+function calcDist() {
+  if (origCalc === est.orig) return; origCalc = est.orig;
+  const o = CID.get(est.orig);
+  for (const r of R) r.distOrig = o && r.lat != null ? Math.round(kmReta(o, r)) : null;
+}
+function mudaOrig() {
+  const v = $('#f-orig').value.trim(), i = v ? PORROT.get(norm(v)) : '';
+  if (v && !i) { toast('Escolha a cidade na lista de sugestões'); return; }
+  est.orig = i || ''; guardar('cart_orig', est.orig); est.pag = 0;
+  if (est.orig && est.ordem === 'nota' && !est.km) toast('Distâncias calculadas: ordene pela coluna Distância ou use o filtro de distância');
+  render();
+}
+$('#f-orig').addEventListener('change', mudaOrig);
+$('#f-orig').addEventListener('search', mudaOrig);
+
+// ---------- celular: filtros numa gaveta, ordem num seletor
+const nFiltros = () => Object.keys(PADRAO).filter(k => k !== 'orig' && est[k] !== PADRAO[k]).length + est.atribs.size;
+const abreFiltros = abrir => { document.body.classList.toggle('filtros-abertos', abrir); if (abrir) $('#painel-filtros').scrollTop = 0; };
+$('#m-filtros').onclick = () => abreFiltros(true);
+$('#f-fechar').onclick = $('#f-ver').onclick = () => { abreFiltros(false); window.scrollTo({top: 0}); };
+$('#m-ordem').onchange = e => { est.ordem = e.target.value; est.asc = ASC_PADRAO.includes(est.ordem); est.pag = 0; render(); };
+$('#m-dir').onclick = () => { est.asc = !est.asc; est.pag = 0; render(); };
+function atualizaMbar(n) {
+  const k = nFiltros(), mo = $('#m-ordem');
+  $('#m-filtros').textContent = k ? `Filtros (${k})` : 'Filtros';
+  $('#f-ver').textContent = `Ver ${int.format(n)} serventias`;
+  mo.replaceChildren(...COLS.filter(c => c[2] !== 'nosort').map(([c, t]) => new Option('Ordenar: ' + t.replace(' / atribuições', ''), c)));
+  mo.value = est.ordem; $('#m-dir').textContent = est.asc ? '↑' : '↓';
+}
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => { est.tab = t.dataset.tab; aplicaAba(); render(); });
+
+// buscas salvas
+let buscas = recuperar('cart_buscas', []);
+const SIT_TXT = {vagos: 'vagas', interinos: 'interinos', naoprov: 'não providas', providos: 'providas', todos: 'todas'};
+function renderBuscas() {
+  const s = $('#b-lista'); s.replaceChildren(new Option(buscas.length ? `Buscas salvas (${buscas.length})…` : 'Nenhuma busca salva', ''));
+  buscas.forEach((b, i) => s.append(new Option(b.nome, String(i)))); $('#b-del').disabled = true;
+}
+$('#b-salvar').onclick = () => {
+  const sug = [est.uf || est.reg || 'Brasil', SIT_TXT[est.sit], [...est.atribs].join('+'), est.arr ? '≥ ' + brlC.format(est.arr) : ''].filter(Boolean).join(' · ');
+  const nome = prompt('Nome para esta busca:', sug); if (!nome) return;
+  buscas = buscas.filter(b => b.nome !== nome); buscas.push({nome, h: paraHash().replace(/(^|&)f=[^&]*/, '')}); guardar('cart_buscas', buscas); renderBuscas(); toast('Busca salva neste navegador');
+};
+$('#b-lista').onchange = e => { const b = buscas[e.target.value]; if (!b) { $('#b-del').disabled = true; return; } deHash(b.h); escreveControles(); aplicaAba(); render(); $('#b-lista').value = e.target.value; $('#b-del').disabled = false; };
+$('#b-del').onclick = () => { const i = $('#b-lista').value; if (i === '') return; buscas.splice(Number(i), 1); guardar('cart_buscas', buscas); renderBuscas(); toast('Busca excluída'); };
+const linkErro = r => `https://github.com/${D.repo}/issues/new?` + new URLSearchParams({template: 'erro.yml', title: `Erro na ficha ${r.cns}: ${r.nome}`.slice(0, 120), cns: r.cns, serventia: `${r.nome} — ${r.cidade}/${r.uf}`}).toString();
+async function copiar(txt, msg) { try { await navigator.clipboard.writeText(txt); toast(msg); } catch (e) { prompt('Copie o link:', txt); } }
+$('#b-link').onclick = () => copiar(location.href, 'Link copiado: quem abrir verá estes mesmos filtros');
+renderBuscas();
+
+// pesos da nota
+const pesosBox = $('#pesos');
+for (const [k, nome] of CRIT) {
+  const inp = el('input', {type: 'range', min: 0, max: 10, step: 1, value: pesos[k], 'aria-label': nome});
+  const out = el('output', {}, String(pesos[k]));
+  inp.oninput = () => { pesos[k] = +inp.value; out.textContent = inp.value; guardar('cart_pesos', pesos); calcNota(); render(); };
+  pesosBox.append(el('label', {}, nome, inp, out));
+}
+pesosBox.append(el('div', {}, el('button', {type: 'button', onclick: () => { pesos = {...PESOS_PADRAO}; pesosBox.querySelectorAll('input').forEach((i, j) => { i.value = pesos[CRIT[j][0]]; i.nextSibling.textContent = i.value; }); try { localStorage.removeItem('cart_pesos'); } catch (e) {} calcNota(); render(); }}, 'Restaurar pesos')));
+// premissas do líquido
+const PREM = [['iss', 'ISS sobre a receita', 0, 5, 0.5, '%'], ['rep', 'Repasses obrigatórios (fundos, taxas)', 0, 40, 1, '%'], ['custeio', 'Custeio (aluguel, sistemas, material)', 0, 40, 1, '%'],
+  ['sal', 'Salário típico de um CLT', 1000, 8000, 50, 'R$'], ['enc', 'Encargos sobre a folha CLT', 0, 80, 1, '%'], ['naoClt', 'Custo mensal de cada não-CLT', 0, 5000, 50, 'R$'], ['ir', 'IR efetivo do titular', 0, 27.5, 0.5, '%']];
+const premBox = $('#prem');
+const fmtPrem = (v, u) => u === 'R$' ? brl.format(v) : v.toLocaleString('pt-BR', {maximumFractionDigits: 2}) + '%';
+const aplicaPrem = () => { guardar('cart_prem', prem); guardar('cart_prem_uf', premUsuarioUF); calcLiq(); calcPct(['liqMes']); calcNota(); render(); };
+let premUfSel = '';
+function desenhaPrem() {
+  premBox.replaceChildren();
+  const uf = premUfSel, P = uf ? premDe(uf) : prem, e = PREM_UF[uf] || {};
+  const sel = el('select', {'aria-label': 'Estado das premissas'}, new Option('Todos os estados (premissa geral)', ''),
+    ...UFS.map(u => new Option(u + (premUsuarioUF[u] ? ' — ajustado por você' : PREM_UF[u]?.rep != null ? ' — regra do estado' : ''), u)));
+  sel.value = uf; sel.onchange = () => { premUfSel = sel.value; desenhaPrem(); };
+  premBox.append(el('label', {style: 'grid-template-columns:1fr'}, 'Premissas de', sel));
+  for (const [k, nome, mi, ma, passo, u] of PREM) {
+    const inp = el('input', {type: 'range', min: mi, max: ma, step: passo, value: P[k], 'aria-label': nome});
+    const out = el('output', {}, fmtPrem(P[k], u));
+    inp.oninput = () => {
+      if (uf) (premUsuarioUF[uf] ??= {})[k] = +inp.value; else prem[k] = +inp.value;
+      out.textContent = fmtPrem(+inp.value, u); aplicaPrem();
+    };
+    premBox.append(el('label', {}, nome + (uf && premUsuarioUF[uf]?.[k] != null ? ' *' : ''), inp, out));
+  }
+  const notas = [];
+  if (!uf) notas.push('Vale para todos os estados, exceto o que um estado tiver de próprio: escolha o estado acima para ver e ajustar.',
+    Object.keys(PREM_UF).some(u => PREM_UF[u].salRel != null) ? ` O salário de cada estado é este valor multiplicado pela razão entre o salário mediano de cartório no estado e no Brasil (RAIS ${D.rais?.ano || ''}).` : '');
+  else {
+    if (e.nota) notas.push(e.nota, ' ', e.fonte ? el('a', {href: e.fonte, target: '_blank', rel: 'noopener'}, 'Fonte ↗') : '', ' ');
+    if (e.salRel != null) notas.push(`Salário: ${brl.format(P.sal)} = premissa geral × ${e.salRel.toLocaleString('pt-BR', {maximumFractionDigits: 2})} (salário mediano de cartório no estado em relação ao Brasil, RAIS ${D.rais?.ano || ''}). `);
+    if (premUsuarioUF[uf]) notas.push('* ajustado por você neste estado.');
+  }
+  premBox.append(el('p', {class: 'note', style: 'grid-column:1/-1;margin:2px 0'}, ...notas));
+  premBox.append(el('div', {}, el('button', {type: 'button', onclick: () => {
+    if (uf) delete premUsuarioUF[uf]; else { prem = {...PREM_PADRAO}; premUsuarioUF = {}; try { localStorage.removeItem('cart_prem'); localStorage.removeItem('cart_prem_uf'); } catch (e) {} }
+    desenhaPrem(); aplicaPrem(); }}, uf ? `Restaurar premissas de ${uf}` : 'Restaurar todas as premissas')));
+}
+desenhaPrem();
+if (D.rais) $('#prem-fonte-sal').textContent = `O salário padrão vem da RAIS ${D.rais.ano} (Ministério do Trabalho): mediana dos contratos CLT ativos em cartórios (atividade 6912-5) no Brasil, ${brl.format(D.rais.brasil.mediana)} por mês (metade ganha menos, metade mais), com 13º e férias diluídos; cada estado usa o seu nível. A mediana é usada porque poucos salários muito altos em cartórios grandes puxam a média (${brl.format(D.rais.brasil.media)}) para cima.`;
+
+// ---------- KPIs
+function renderKpis(lista) {
+  const box = $('#kpis'); box.replaceChildren();
+  const arr = lista.map(r => r.arr12).filter(v => v != null);
+  const vagos = lista.filter(isVago);
+  const anos = median(vagos.map(r => r.anosVago));
+  const lim = diasAtras(90), mud = lista.filter(r => ULT_EVT.get(r.cns) >= lim).length;
+  const k = [
+    ['Serventias no filtro', int.format(lista.length), `de ${int.format(R.length)} no Brasil`],
+    ['Vagas no filtro', int.format(vagos.length), lista.length ? pct0.format(vagos.length / lista.length) + ' do filtro' : ''],
+    ['Mediana arrecadação 12m', arr.length ? brlC.format(median(arr)) : '—', D.janela.join(' + ')],
+    ['Mediana líquido/mês', (m => m != null ? brlC.format(m) : '—')(median(lista.map(r => r.liqMes))), 'estimado, com suas premissas'],
+    ['Acima de R$ 1 mi/ano', int.format(arr.filter(v => v >= 1e6).length), 'serventias no filtro'],
+    ['Vacância mediana', anos != null ? anos.toLocaleString('pt-BR', {maximumFractionDigits: 1}) + ' anos' : '—', 'entre as vagas do filtro'],
+    ['Mudaram em 90 dias', int.format(mud), 'veja a aba O que mudou'],
+  ];
+  for (const [l, v, s] of k) box.append(el('div', {class: 'kpi'}, el('div', {class: 'lbl'}, l), el('div', {class: 'val'}, v), el('div', {class: 'sub'}, s)));
+}
+
+// ---------- células comuns
+const sitBadges = (r, extra = true) => {
+  const f = document.createDocumentFragment();
+  if (isVago(r)) f.append(el('span', {class: 'badge b-vago'}, r.situacao === 'VAGO' ? 'Vago' : r.situacao.toLowerCase().replace('vago', 'Vago')));
+  else if (r.situacao && r.situacao !== 'PROVIDO') f.append(el('span', {class: 'badge b-int'}, r.situacao.toLowerCase()));
+  else f.append(el('span', {class: 'badge'}, r.situacao ? 'Provido' : 'sem situação'));
+  if (/interino/i.test(r.sitResp || '')) f.append(el('span', {class: 'badge b-int'}, 'interino'));
+  if (isOfic(r)) f.append(el('span', {class: 'badge b-of'}, r.tipo.toLowerCase()));
+  if (r.status !== 'Ativo') f.append(el('span', {class: 'badge'}, r.status));
+  if (extra && r.concurso) f.append(el('span', {class: 'badge ' + CONC[r.concurso][1], title: 'Veja a explicação na ficha'}, CONC[r.concurso][0]));
+  if (extra && r.alertas.length) f.append(el('span', {class: 'badge ' + (temGrave(r) ? 'b-grave' : 'b-alerta'), title: r.alertas.map(a => ALERTAS[a]?.[0]).join(' · ')}, `⚠ ${r.alertas.length === 1 ? ALERTAS[r.alertas[0]][0].toLowerCase() : r.alertas.length + ' alertas'}`));
+  return f;
+};
+const scoreCell = v => v == null ? '—' : el('span', {class: 'score'}, el('span', {class: 'bar'}, (() => { const i = el('i'); i.style.width = v + '%'; return i; })()), String(v));
+const fmtCresc = v => v == null ? '—' : el('span', {class: v > 0 ? 'pos' : v < 0 ? 'neg' : ''}, pct.format(v));
+const fmtCap = r => r.capital ? 'capital' : r.capKm != null ? int.format(r.capKm) + ' km' : r.distCap != null ? '~' + int.format(r.distCap) + ' km' : '—';
+const fmtLiq = v => v == null ? '—' : el('span', {class: v < 0 ? 'neg' : ''}, brl.format(v));
+
+const COLS_BASE = [
+  ['fav', '☆', 'nosort'], ['cmp', '⇆', 'nosort'], ['nota', 'Nota', 'n'], ['nome', 'Serventia / atribuições'], ['cidade', 'Cidade/UF'],
+  ['situacao', 'Situação'], ['anosVago', 'Vaga há', 'n'], ['arr12', 'Arrecadação 12m', 'n'], ['liqMes', 'Líquido/mês (est.)', 'n'], ['cresc', 'Cresc. 12m', 'n'],
+  ['colab', 'Colab.', 'n'], ['conc', 'Concorr.', 'n'], ['pop', 'População', 'n'], ['idhm', 'IDH-M', 'n'], ['capDist', 'Capital', 'n'],
+];
+let COLS = COLS_BASE;
+const ASC_PADRAO = ['nome', 'cidade', 'situacao', 'capDist', 'conc', 'distOrig'];
+function cabecalho(tr, onSort) {
+  tr.replaceChildren();
+  for (const [k, t, cls] of COLS) {
+    const th = el('th', {class: (cls || '') + (est.ordem === k ? ' sorted' + (est.asc ? ' asc' : '') : '')}, t);
+    if (k === 'conc') th.title = 'Outras serventias ativas no mesmo município com atribuição em comum';
+    if (k === 'capDist') th.title = 'Distância de carro até a capital (~ = linha reta, sem rota)';
+    if (k === 'distOrig') th.title = 'Distância em linha reta até a sua cidade (sede do município)';
+    if (cls !== 'nosort') th.onclick = () => { if (est.ordem === k) est.asc = !est.asc; else { est.ordem = k; est.asc = ASC_PADRAO.includes(k); } est.pag = 0; onSort(); };
+    tr.append(th);
+  }
+}
+function linha(r) {
+  const tr = el('tr', {class: 'row'});
+  tr.onclick = e => { if (!e.target.closest('button')) abrirFicha(r.cns); };
+  const fav = el('button', {class: 'icon' + (favs.has(r.cns) ? ' on' : ''), type: 'button', title: 'Favoritar', onclick: () => toggleFav(r.cns)}, favs.has(r.cns) ? '★' : '☆');
+  const c = el('button', {class: 'icon' + (cmp.includes(r.cns) ? ' on' : ''), type: 'button', title: 'Comparar', onclick: () => toggleCmp(r.cns)}, '⇆');
+  const at = el('small', {}, (r.atrib || []).join(' · ') || '—');
+  const cel = {fav, cmp: c, nota: scoreCell(r.nota), nome: el('div', {class: 'nm'}, r.nome || '(sem nome)', at),
+    cidade: el('div', {}, `${r.cidade || '—'}/${r.uf}`, r.capital ? el('small', {class: 'note', style: 'display:block'}, 'capital') : null),
+    situacao: sitBadges(r), anosVago: fmtAnos(r.anosVago),
+    arr12: r.arr12 != null ? brl.format(r.arr12) : '—', liqMes: fmtLiq(r.liqMes), cresc: fmtCresc(r.cresc), colab: r.colab != null ? int.format(r.colab) : '—',
+    conc: r.conc != null ? int.format(r.conc) : '—', pop: r.pop != null ? intC.format(r.pop) : '—', idhm: r.idhm != null ? dec3.format(r.idhm) : '—', capDist: fmtCap(r),
+    distOrig: r.distOrig != null ? int.format(r.distOrig) + ' km' : '—'};
+  COLS.forEach(([k, t, cls]) => tr.append(el('td', {class: (cls === 'n' ? 'n ' : '') + 'c-' + k, 'data-label': t}, cel[k])));
+  return tr;
+}
+function ordena(lista) {
+  const k = est.ordem, dir = est.asc ? 1 : -1;
+  return lista.slice().sort((a, b) => {
+    const x = a[k], y = b[k];
+    if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
+    return (typeof x === 'string' ? x.localeCompare(y, 'pt-BR') : x - y) * dir;
+  });
+}
+
+// ---------- lista
+let atual = [];
+function renderLista(lista) {
+  atual = ordena(lista);
+  cabecalho($('#tab thead tr'), () => render());
+  const n = atual.length, pages = Math.max(1, Math.ceil(n / PAG));
+  est.pag = Math.min(est.pag, pages - 1);
+  const tb = $('#tab tbody'); tb.replaceChildren();
+  const frag = document.createDocumentFragment();
+  atual.slice(est.pag * PAG, est.pag * PAG + PAG).forEach(r => frag.append(linha(r)));
+  if (!n) frag.append(el('tr', {}, el('td', {colspan: COLS.length}, 'Nenhuma serventia com esses filtros.')));
+  tb.append(frag);
+  $('#cont').textContent = `${int.format(n)} serventias. Ordenado por ${COLS.find(c => c[0] === est.ordem)?.[1] || est.ordem}. Clique numa linha para abrir a ficha completa.`;
+  $('#pg-info').textContent = n ? `${est.pag * PAG + 1}–${Math.min(n, est.pag * PAG + PAG)} de ${int.format(n)}` : '';
+  $('#pg-prev').disabled = est.pag === 0; $('#pg-next').disabled = est.pag >= pages - 1;
+}
+$('#pg-prev').onclick = () => { est.pag--; render(); $('#tab').scrollIntoView({block: 'start'}); };
+$('#pg-next').onclick = () => { est.pag++; render(); $('#tab').scrollIntoView({block: 'start'}); };
+
+// ---------- CSV
+function baixarCsv(lista, nome, comOrdem) {
+  let cab = ['Nota', 'CNS', 'Serventia', 'Cidade', 'UF', 'Região', 'Atribuições', 'Situação', 'Vaga desde', 'Anos vaga', 'Concurso', 'Edital: critério', 'Lista do TJ: situação', 'Lista do TJ: critério',
+    'Tipo', 'Responsável', 'Situação responsável', 'Arrecadação 12m', 'Líquido estimado/mês', 'Arrecadação ' + D.ultimo, 'Crescimento 12m %', 'Variação semestral %', 'Atos 12m',
+    'Colaboradores', 'CLT', 'Arrecadação por colaborador', 'Concorrentes no município', 'Participação local %', 'Única do município em', 'Alertas',
+    'População', 'PIB per capita', 'IDH-M 2010', 'Homicídios/100 mil', 'Capital', 'Capital de carro km', 'Capital linha reta km', 'Aeroporto mais próximo', 'Aeroporto km',
+    'Cursos superiores presenciais', 'Telefone', 'E-mail', 'Endereço', 'Menção edital/concurso', 'Motivo vacância'];
+  const e = v => { const s = v == null ? '' : String(v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const nb = (v, m = 1) => v == null ? '' : String(Math.round(v * m * 100) / 100).replace('.', ',');
+  if (comOrdem) cab = ['Ordem', ...cab, 'Anotações'];
+  const ls = lista.map((r, i) => [...(comOrdem ? [i + 1] : []), r.nota, r.cns, r.nome, r.cidade, r.uf, r.regiao, (r.atrib || []).join(', '), r.situacao, dt(r.vagoDesde), nb(r.anosVago), CONC[r.concurso]?.[0] || '', r.editalCrit, r.rgvSit, r.rgvCrit,
+    r.tipo, r.resp, r.sitResp, nb(r.arr12), nb(r.liqMes), nb(r.arrSem), nb(r.cresc, 100), nb(r.cv, 100), r.atos12, r.colab, r.clt, nb(r.porColab), r.conc, nb(r.part, 100), r.unica,
+    r.alertas.map(a => ALERTAS[a]?.[0]).join(', '), r.pop, nb(r.pibpc), nb(r.idhm), nb(r.hom), r.capital ? 'Sim' : '', r.capKm, r.distCap, r.aero, r.aeroKm, r.cursos,
+    r.tel, r.email, r.end, r.edital, r.motivo, ...(comOrdem ? [notas[r.cns] || ''] : [])].map(e).join(';'));
+  const blob = new Blob(['\ufeff' + [cab.join(';'), ...ls].join('\r\n')], {type: 'text/csv;charset=utf-8'});
+  const a = el('a', {href: URL.createObjectURL(blob), download: nome}); document.body.append(a); a.click(); a.remove();
+}
+$('#csv').onclick = () => baixarCsv(atual, 'serventias_filtradas.csv');
+$('#fav-csv').onclick = () => baixarCsv([...favs].map(c => BY.get(c)).filter(Boolean), 'minha_lista_serventias.csv', true);
+
+// ---------- por UF
+let ufOrdem = 'vagos', ufAsc = false;
+function renderUf() {
+  const base = filtra(true, true);
+  const g = {};
+  for (const r of base) (g[r.uf] ??= []).push(r);
+  const linhas = Object.entries(g).map(([uf, l]) => {
+    const v = l.filter(isVago), a = l.map(r => r.arr12).filter(x => x != null), av = v.map(r => r.arr12).filter(x => x != null), t = D.rgv[uf] || {};
+    return {uf, regiao: UF_REG[uf], total: l.length, vagos: v.length, pvagos: l.length ? v.length / l.length : 0, med: median(a), medv: median(av), anos: median(v.map(r => r.anosVago)),
+      rgv: t.situacao || '', vp: (t.situacao || '').startsWith('CONCURSO') ? null : t.vagasProv, vr: (t.situacao || '').startsWith('CONCURSO') ? null : t.vagasRem, envio: t.envio || '', link: t.link,
+      tt: D.ateTitular?.uf?.[uf]?.med ?? null, ttN: D.ateTitular?.uf?.[uf]?.n, sal: D.rais?.uf?.[uf]?.mediana ?? null,
+      ned: t.concurso?.lista ? l.filter(r => r.concurso === 'noEdital').length : null, edUrl: t.concurso?.url, edSit: t.concurso ? `${t.concurso.desc}: ${t.concurso.situacao}` : ''};
+  });
+  const cols = [['uf', 'UF'], ['regiao', 'Região'], ['total', 'Serventias', 1], ['vagos', 'Vagas (CNJ)', 1], ['pvagos', '% vagas', 1], ['med', 'Mediana arrec. 12m', 1], ['medv', 'Mediana arrec. das vagas', 1],
+    ['anos', 'Vacância mediana (anos)', 1], ['tt', 'Até ter titular (mediana, anos)', 1], ['rgv', 'Lista de vacâncias (RGV)'], ['vp', 'RGV: provimento', 1], ['vr', 'RGV: remoção', 1], ['envio', 'Enviada ao CNJ'], ['ned', 'No edital do concurso', 1], ...(D.rais ? [['sal', `Salário mediano em cartórios (RAIS ${D.rais.ano})`, 1]] : [])];
+  linhas.sort((a, b) => { const x = a[ufOrdem], y = b[ufOrdem]; if (x == null || x === '') return 1; if (y == null || y === '') return -1; return (typeof x === 'string' ? x.localeCompare(y) : x - y) * (ufAsc ? 1 : -1); });
+  const hr = $('#tab-uf thead tr'); hr.replaceChildren();
+  for (const [k, t, n] of cols) { const th = el('th', {class: (n ? 'n' : '') + (ufOrdem === k ? ' sorted' + (ufAsc ? ' asc' : '') : '')}, t); th.onclick = () => { if (ufOrdem === k) ufAsc = !ufAsc; else { ufOrdem = k; ufAsc = !n; } renderUf(); }; hr.append(th); }
+  const tb = $('#tab-uf tbody'); tb.replaceChildren();
+  const badgeRgv = s => !s ? '—' : el('span', {class: 'badge ' + (s.startsWith('CONCURSO') ? 'b-ok' : s.startsWith('DEFINITIVA') ? 'b-of' : 'b-int')}, s.toLowerCase());
+  for (const l of linhas) {
+    const tr = el('tr', {class: 'row'}); tr.onclick = e => { if (e.target.closest('a')) return; est.reg = ''; est.uf = l.uf; escreveControles(); est.pag = 0; est.tab = 'lista'; aplicaAba(); render(); };
+    [l.uf, l.regiao, int.format(l.total), int.format(l.vagos), pct0.format(l.pvagos), l.med != null ? brl.format(l.med) : '—', l.medv != null ? brl.format(l.medv) : '—',
+      l.anos != null ? l.anos.toLocaleString('pt-BR', {maximumFractionDigits: 1}) : '—',
+      l.tt != null ? el('span', {title: `${int.format(l.ttN)} posses de titular desde ${D.ateTitular.desde}`}, l.tt.toLocaleString('pt-BR', {maximumFractionDigits: 1})) : '—',
+      el('span', {}, badgeRgv(l.rgv), l.link ? el('a', {href: l.link, target: '_blank', rel: 'noopener', style: 'margin-left:4px'}, 'lista ↗') : null),
+      l.vp != null ? int.format(l.vp) : '—', l.vr != null ? int.format(l.vr) : '—', l.envio ? dt(l.envio) : '—',
+      l.ned != null ? el('span', {title: l.edSit}, int.format(l.ned), l.edUrl ? el('a', {href: l.edUrl, target: '_blank', rel: 'noopener', style: 'margin-left:4px'}, 'edital ↗') : null) : (l.edSit ? el('span', {class: 'note', title: l.edSit}, 'sem lista') : '—'),
+      ...(D.rais ? [l.sal != null ? brl.format(l.sal) : '—'] : [])]
+      .forEach((v, i) => tr.append(el('td', {class: cols[i][2] ? 'n' : ''}, v)));
+    tb.append(tr);
+  }
+}
+
+// ---------- o que mudou
+const mTipo = $('#m-tipo'); for (const [k, [t]] of Object.entries(EVT)) mTipo.append(new Option(t, k));
+let mPag = 0;
+['#m-dias', '#m-tipo'].forEach(s => $(s).onchange = () => { mPag = 0; renderMudou(); });
+$('#m-prev').onclick = () => { mPag--; renderMudou(); }; $('#m-next').onclick = () => { mPag++; renderMudou(); };
+function renderMudou() {
+  const base = new Set(filtra(false, true).map(r => r.cns)), lim = diasAtras(+$('#m-dias').value), tipo = mTipo.value;
+  const doPeriodo = D.eventos.filter(e => e[0] >= lim && base.has(e[1]));
+  const ev = tipo ? doPeriodo.filter(e => e[2] === tipo) : doPeriodo;
+  const cnt = {}; for (const e of doPeriodo) cnt[e[2]] = (cnt[e[2]] || 0) + 1;
+  const kb = $('#m-kpis'); kb.replaceChildren();
+  for (const [k, [t]] of Object.entries(EVT)) if (cnt[k]) kb.append(el('div', {class: 'kpi', style: 'cursor:pointer', onclick: () => { mTipo.value = mTipo.value === k ? '' : k; mPag = 0; renderMudou(); }}, el('div', {class: 'lbl'}, t), el('div', {class: 'val'}, int.format(cnt[k])), el('div', {class: 'sub'}, mTipo.value === k ? 'filtrando (clique para tirar)' : 'clique para filtrar')));
+  $('#m-info').textContent = `${int.format(ev.length)} mudanças nas serventias dos filtros atuais (a situação escolhida é ignorada aqui). ` +
+    (D.snapAnterior ? `Comparação com a coleta de ${dt(D.snapAnterior)} incluída.` : 'Ainda não há coleta anterior salva: por enquanto aparecem só os eventos do histórico do CNJ; a partir da próxima atualização, as diferenças entre coletas também entram.');
+  const PG = 100, pages = Math.max(1, Math.ceil(ev.length / PG)); mPag = Math.min(mPag, pages - 1);
+  const tb = $('#tab-mudou tbody'); tb.replaceChildren();
+  for (const [d, cns, t, txt] of ev.slice(mPag * PG, mPag * PG + PG)) {
+    const r = BY.get(cns); if (!r) continue;
+    const tr = el('tr', {class: 'row', onclick: () => abrirFicha(cns)});
+    [dt(d), el('div', {class: 'nm'}, r.nome || '(sem nome)', el('small', {}, (r.atrib || []).join(' · '))), `${r.cidade}/${r.uf}`, el('span', {class: 'badge ' + (EVT[t]?.[1] || '')}, EVT[t]?.[0] || t), txt]
+      .forEach(v => tr.append(el('td', {}, v)));
+    tb.append(tr);
+  }
+  if (!ev.length) tb.append(el('tr', {}, el('td', {colspan: 5}, 'Nenhuma mudança no período com esses filtros.')));
+  $('#m-pg-info').textContent = ev.length ? `${mPag * PG + 1}–${Math.min(ev.length, mPag * PG + PG)} de ${int.format(ev.length)}` : '';
+  $('#m-prev').disabled = mPag === 0; $('#m-next').disabled = mPag >= pages - 1;
+}
+
+// ---------- mapa (canvas)
+const cv = $('#mapa'), ctx = cv.getContext('2d'), tip = $('#map-tip');
+const QCOR = ['--q1', '--q2', '--q3', '--q4', '--q5'].map(v => getComputedStyle(document.documentElement).getPropertyValue(v).trim());
+const QLIM = [300e3, 1e6, 3e6, 10e6];
+const qIdx = v => v == null ? -1 : QLIM.findIndex(l => v < l) < 0 ? 4 : QLIM.findIndex(l => v < l);
+let view = null, pts = [], drag = null;
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function boundsDe(lista) {
+  let a = [90, 180, -90, -180];
+  for (const r of lista) if (r.lat != null) { a[0] = Math.min(a[0], r.lat); a[1] = Math.min(a[1], r.lon); a[2] = Math.max(a[2], r.lat); a[3] = Math.max(a[3], r.lon); }
+  return a[0] > a[2] ? [-34, -74, 5.5, -34] : a;
+}
+function ajustaVista(lista) {
+  const [la0, lo0, la1, lo1] = boundsDe(lista);
+  const W = cv.clientWidth, H = cv.clientHeight, k = Math.cos((la0 + la1) / 2 * Math.PI / 180);
+  const sx = (W - 40) / Math.max(0.5, (lo1 - lo0) * k), sy = (H - 40) / Math.max(0.5, la1 - la0);
+  view = {s: Math.min(sx, sy), k, cx: (lo0 + lo1) / 2, cy: (la0 + la1) / 2};
+}
+const proj = (lon, lat) => [cv.clientWidth / 2 + (lon - view.cx) * view.k * view.s, cv.clientHeight / 2 - (lat - view.cy) * view.s];
+function renderMapa(lista, reajustar) {
+  const W = cv.parentElement.clientWidth, H = Math.max(420, Math.min(720, W * 0.75)), dpr = window.devicePixelRatio || 1;
+  cv.style.height = H + 'px'; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (!view || reajustar) ajustaVista(est.uf || est.reg ? lista : R.filter(r => r.lat != null && r.lon > -75));
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = css('--line'); ctx.lineWidth = 1; ctx.fillStyle = css('--panel');
+  for (const f of D.geo.features) {
+    const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+    ctx.beginPath();
+    for (const poly of polys) for (const ring of poly) ring.forEach(([lo, la], i) => { const [x, y] = proj(lo, la); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    ctx.fill('evenodd'); ctx.stroke();
+  }
+  pts = [];
+  const ord = lista.filter(r => r.lat != null).sort((a, b) => (a.arr12 ?? -1) - (b.arr12 ?? -1));
+  const jit = (cns, i) => { let h = 0; for (const ch of cns) h = (h * 31 + ch.charCodeAt(0)) | 0; return ((h >> (i * 8)) & 255) / 255 - 0.5; };
+  const spread = Math.min(6, view.s * 0.02);
+  for (const r of ord) {
+    let [x, y] = proj(r.lon, r.lat);
+    x += jit(r.cns, 0) * spread; y += jit(r.cns, 1) * spread;
+    const q = qIdx(r.arr12), rad = q < 0 ? 2.5 : 2.5 + q * 1.4;
+    ctx.beginPath(); ctx.arc(x, y, rad, 0, 7);
+    ctx.fillStyle = q < 0 ? css('--muted') : QCOR[q]; ctx.globalAlpha = 0.9; ctx.fill(); ctx.globalAlpha = 1;
+    if (favs.has(r.cns)) { ctx.strokeStyle = css('--fg'); ctx.lineWidth = 1.5; ctx.stroke(); }
+    pts.push([x, y, rad, r]);
+  }
+  const lg = $('#map-leg'); lg.replaceChildren(el('span', {}, `${int.format(pts.length)} serventias no mapa · arrecadação 12m:`));
+  ['até 300 mil', '300 mil – 1 mi', '1 – 3 mi', '3 – 10 mi', 'acima de 10 mi'].forEach((t, i) => { const s = el('span'); const b = el('i'); b.style.background = QCOR[i]; s.append(b, t); lg.append(s); });
+  const s = el('span'); const b = el('i'); b.style.background = css('--muted'); s.append(b, 'sem dado'); lg.append(s);
+}
+function pontoEm(ev) {
+  const bb = cv.getBoundingClientRect(), x = ev.clientX - bb.left, y = ev.clientY - bb.top;
+  let best = null, bd = 1e9;
+  for (const p of pts) { const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < Math.max(36, (p[2] + 3) ** 2) && d <= bd) { bd = d; best = p; } }
+  return [best, x, y];
+}
+cv.addEventListener('pointermove', ev => {
+  if (drag) { const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y; view.cx = drag.cx - dx / (view.k * view.s); view.cy = drag.cy + dy / view.s; drag.moved = true; renderMapa(listaMapa); return; }
+  const [p, x, y] = pontoEm(ev);
+  if (!p) { tip.style.display = 'none'; cv.style.cursor = 'grab'; return; }
+  const r = p[3]; cv.style.cursor = 'pointer';
+  tip.replaceChildren(el('b', {}, r.nome), el('div', {}, `${r.cidade}/${r.uf} · ${(r.atrib || []).join(', ')}`), el('div', {}, `${r.situacao || '—'}${r.anosVago != null ? ` há ${fmtAnos(r.anosVago)}` : ''}`),
+    el('div', {}, `Arrecadação 12m: ${r.arr12 != null ? brl.format(r.arr12) : '—'}`), el('div', {}, `Líquido/mês (est.): ${r.liqMes != null ? brl.format(r.liqMes) : '—'}`), el('div', {}, `Nota: ${r.nota ?? '—'}`));
+  tip.style.display = 'block'; tip.style.left = Math.min(x + 14, cv.clientWidth - 330) + 'px'; tip.style.top = (y + 14) + 'px';
+});
+cv.addEventListener('pointerdown', ev => { drag = {x: ev.clientX, y: ev.clientY, cx: view.cx, cy: view.cy, moved: false}; cv.setPointerCapture(ev.pointerId); });
+cv.addEventListener('pointerup', ev => { const m = drag && drag.moved; drag = null; if (!m) { const [p] = pontoEm(ev); if (p) abrirFicha(p[3].cns); } });
+cv.addEventListener('pointerleave', () => { tip.style.display = 'none'; });
+cv.addEventListener('wheel', ev => {
+  ev.preventDefault();
+  const bb = cv.getBoundingClientRect(), x = ev.clientX - bb.left, y = ev.clientY - bb.top;
+  const lon = view.cx + (x - cv.clientWidth / 2) / (view.k * view.s), lat = view.cy - (y - cv.clientHeight / 2) / view.s;
+  view.s *= ev.deltaY < 0 ? 1.25 : 0.8;
+  view.cx = lon - (x - cv.clientWidth / 2) / (view.k * view.s); view.cy = lat + (y - cv.clientHeight / 2) / view.s;
+  renderMapa(listaMapa);
+}, {passive: false});
+$('#map-reset').onclick = () => renderMapa(listaMapa, true);
+let listaMapa = [], ultimoFiltroMapa = '';
+
+// ---------- gráfico de linhas (histórico)
+function graficoHist(box, series) {
+  box.replaceChildren();
+  const P = D.pers, W = box.clientWidth || 600, H = 260, m = {t: 10, r: 12, b: 26, l: 70};
+  const max = Math.max(1, ...series.flatMap(s => s.v.filter(x => x != null))) * 1.08;
+  const x = i => m.l + (P.length > 1 ? i * (W - m.l - m.r) / (P.length - 1) : 0), y = v => H - m.b - v / max * (H - m.t - m.b);
+  const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', 'aria-label': 'Arrecadação semestral'});
+  for (let i = 0; i <= 4; i++) { const v = max * i / 4; svg.append(svgEl('line', {x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: 'var(--line)'})); const t = svgEl('text', {x: m.l - 6, y: y(v) + 4, 'text-anchor': 'end'}); t.textContent = brlC.format(v); svg.append(t); }
+  const step = Math.ceil(P.length / Math.max(2, Math.floor((W - m.l) / 48)));
+  P.forEach((p, i) => { if (i % step) return; const [a, s] = p.split('-'); const t = svgEl('text', {x: x(i), y: H - 6, 'text-anchor': 'middle'}); t.textContent = `${s}º/${a.slice(2)}`; svg.append(t); });
+  for (const s of series) {
+    let d = '', pen = false;
+    s.v.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + x(i) + ',' + y(v); pen = true; });
+    svg.append(svgEl('path', {d, fill: 'none', stroke: s.c, 'stroke-width': s.w || 2.2, 'stroke-dasharray': s.dash || ''}));
+  }
+  const guia = svgEl('line', {y1: m.t, y2: H - m.b, stroke: 'var(--muted)', 'stroke-dasharray': '3 3', visibility: 'hidden'}); svg.append(guia);
+  const area = svgEl('rect', {x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent'}); svg.append(area);
+  const tp = el('div', {class: 'tip'});
+  area.onpointermove = ev => {
+    const bb = box.getBoundingClientRect(), px = (ev.clientX - bb.left) * W / bb.width;
+    let i = 0; P.forEach((_, j) => { if (Math.abs(x(j) - px) < Math.abs(x(i) - px)) i = j; });
+    const [a, s] = P[i].split('-'); guia.setAttribute('x1', x(i)); guia.setAttribute('x2', x(i)); guia.setAttribute('visibility', 'visible');
+    tp.replaceChildren(el('b', {}, `${s}º semestre de ${a}`), ...series.map(se => el('div', {}, `${se.n}: ${se.v[i] != null ? brl.format(se.v[i]) : '—'}`)));
+    tp.style.display = 'block'; tp.style.left = Math.min(ev.clientX - bb.left + 12, bb.width - 260) + 'px'; tp.style.top = (ev.clientY - bb.top + 12) + 'px';
+  };
+  area.onpointerleave = () => { tp.style.display = 'none'; guia.setAttribute('visibility', 'hidden'); };
+  box.append(svg, tp);
+}
+const CORES = ['var(--accent)', 'var(--blue)', 'var(--ok)', 'var(--warn)'];
+
+// ---------- comparar
+async function renderComparar() {
+  const box = $('#cmp'); box.replaceChildren();
+  const sel = cmp.map(c => BY.get(c)).filter(Boolean);
+  if (!sel.length) { box.append(el('p', {class: 'note'}, 'Nenhuma serventia marcada ainda.')); $('#cmp-chart').replaceChildren(); $('#cmp-leg').replaceChildren(); return; }
+  const linhas = [['Nota', 'nota', v => String(v), 1], ['Arrecadação 12m', 'arr12', v => brl.format(v), 1], ['Líquido/mês (est.)', 'liqMes', v => brl.format(v), 1], ['Arrecadação ' + D.ultimo, 'arrSem', v => brl.format(v), 1],
+    ['Crescimento 12m', 'cresc', v => pct.format(v), 1], ['Variação semestral', 'cv', v => pct0.format(v), -1], ['Atos 12m', 'atos12', v => int.format(v), 1], ['Colaboradores', 'colab', v => int.format(v), 0],
+    ['Por colaborador', 'porColab', v => brl.format(v), 1], ['Concorrentes no município', 'conc', v => int.format(v), -1], ['Vaga há', 'anosVago', v => fmtAnos(v), 0], ['População', 'pop', v => int.format(v), 1],
+    ['PIB per capita', 'pibpc', v => brl.format(v), 1], ['IDH-M', 'idhm', v => dec3.format(v), 1], ['Homicídios/100 mil', 'hom', v => dec1.format(v), -1],
+    ['Capital (carro)', 'capDist', v => v === 0 ? 'é a capital' : int.format(v) + ' km', -1], ['Aeroporto regular', 'aeroKm', v => int.format(v) + ' km', -1], ['Cursos superiores', 'cursos', v => int.format(v), 1]];
+  sel.forEach((r, i) => {
+    const dl = el('dl');
+    for (const [t, k, f, dir] of linhas) {
+      const vals = sel.map(x => x[k]).filter(v => v != null), best = dir > 0 ? Math.max(...vals) : dir < 0 ? Math.min(...vals) : null;
+      dl.append(el('dt', {}, t), el('dd', {class: sel.length > 1 && dir && r[k] != null && r[k] === best ? 'best' : ''}, r[k] != null ? f(r[k]) : '—'));
+    }
+    const head = el('div', {style: `border-top:4px solid ${CORES[i]};padding-top:6px`}, el('b', {}, r.nome), el('div', {class: 'note'}, `${r.cidade}/${r.uf} · ${(r.atrib || []).join(', ')}`), el('div', {}, sitBadges(r)));
+    box.append(el('div', {class: 'col'}, head, dl, el('div', {style: 'display:flex;gap:6px;margin-top:8px'}, el('button', {type: 'button', onclick: () => abrirFicha(r.cns)}, 'Ficha'), el('button', {type: 'button', onclick: () => toggleCmp(r.cns)}, 'Remover'))));
+  });
+  const lg = $('#cmp-leg'); lg.replaceChildren(); sel.forEach((r, i) => { const s = el('span'); const b = el('i'); b.style.background = CORES[i]; s.append(b, `${r.cidade}/${r.uf}`); lg.append(s); });
+  await garantirUf(sel.map(r => r.uf));
+  graficoHist($('#cmp-chart'), sel.map((r, i) => ({n: `${r.cidade}/${r.uf}`, v: D.hist[r.cns] || [], c: CORES[i]})));
+}
+
+// ---------- favoritos
+function moverFav(cns, d) {
+  const a = [...favs], i = a.indexOf(cns), j = i + d;
+  if (i < 0 || j < 0 || j >= a.length) return;
+  [a[i], a[j]] = [a[j], a[i]]; favs = new Set(a); salvarFavs(); renderFav();
+}
+let tNotas;
+function renderFav() {
+  const box = $('#lp-recebida'); box.replaceChildren();
+  if (listaRecebida?.length && listaRecebida.join(',') !== [...favs].join(',')) {
+    const usar = juntar => { favs = new Set(juntar ? [...favs, ...listaRecebida] : listaRecebida); listaRecebida = null; salvarFavs(); render(); toast('Lista atualizada'); };
+    box.append(el('div', {class: 'vbox azul', style: 'margin:0 0 12px'}, `Este link traz uma lista com ${listaRecebida.length} serventias. `,
+      el('button', {type: 'button', class: 'primary', onclick: () => usar(false)}, 'Usar esta lista (substitui a sua)'), ' ',
+      el('button', {type: 'button', onclick: () => usar(true)}, 'Juntar à minha'), ' ',
+      el('button', {type: 'button', onclick: () => { listaRecebida = null; renderFav(); }}, 'Ignorar'),
+      el('div', {class: 'note'}, listaRecebida.map((c, i) => `${i + 1}. ${BY.get(c)?.nome} (${BY.get(c)?.cidade}/${BY.get(c)?.uf})`).join(' · '))));
+  }
+  const ol = $('#lp'); ol.replaceChildren();
+  const l = [...favs].map(c => BY.get(c)).filter(Boolean);
+  $('#lp-titulo').textContent = `Minha lista de preferências — ${l.length} serventias — ${new Date().toLocaleDateString('pt-BR')}`;
+  if (!l.length) { ol.append(el('li', {class: 'note'}, 'Sua lista está vazia. Marque ☆ nas serventias da lista ou na ficha.')); return; }
+  const o = CID.get(est.orig);
+  l.forEach((r, i) => {
+    const ta = el('textarea', {placeholder: 'Anotações (ficam neste navegador): visita, contato, dúvidas…', rows: '2', 'aria-label': 'Anotações sobre ' + r.nome});
+    ta.value = notas[r.cns] || '';
+    const pr = el('div', {class: 'lp-nota-print'}, ta.value);
+    ta.oninput = () => { const v = ta.value.trim(); if (v) notas[r.cns] = ta.value; else delete notas[r.cns]; pr.textContent = ta.value; clearTimeout(tNotas); tNotas = setTimeout(() => guardar('cart_notas', notas), 400); };
+    const num = [r.arr12 != null ? `Arrecadação 12m ${brl.format(r.arr12)}` : null, r.liqMes != null ? `líquido est. ${brl.format(r.liqMes)}/mês` : null,
+      r.nota != null ? `nota ${r.nota}` : null, r.pop != null ? `${intC.format(r.pop)} hab.` : null, o && r.distOrig != null ? `${int.format(r.distOrig)} km de ${o.nome}` : null].filter(Boolean).join(' · ');
+    ol.append(el('li', {class: 'lp-item'},
+      el('div', {class: 'lp-pos'}, String(i + 1)),
+      el('div', {},
+        el('div', {class: 'lp-nome', onclick: () => abrirFicha(r.cns)}, r.nome || '(sem nome)'),
+        el('div', {class: 'note'}, `${r.cidade}/${r.uf} · CNS ${r.cns} · ${(r.atrib || []).join(', ')} `, sitBadges(r)),
+        el('div', {class: 'lp-num'}, num), ta, pr),
+      el('div', {class: 'lp-mov'},
+        el('button', {type: 'button', title: 'Subir', disabled: i === 0 ? '' : null, onclick: () => moverFav(r.cns, -1)}, '▲'),
+        el('button', {type: 'button', title: 'Descer', disabled: i === l.length - 1 ? '' : null, onclick: () => moverFav(r.cns, 1)}, '▼'),
+        el('button', {type: 'button', title: 'Tirar da lista', onclick: () => toggleFav(r.cns)}, '✕'))));
+  });
+}
+$('#lp-pdf').onclick = () => { document.body.classList.add('imprime-lista'); window.print(); };
+window.addEventListener('afterprint', () => document.body.classList.remove('imprime-lista'));
+$('#lp-link').onclick = () => { if (!favs.size) return toast('Sua lista está vazia'); copiar(location.href.split('#')[0] + '#aba=fav&lista=' + [...favs].join(','), 'Link da lista copiado: quem abrir poderá usar a sua ordem'); };
+
+// ---------- serventias parecidas
+function parecidas(r, n, soVagas) {
+  if (r.arr12 == null || !(r.arr12 > 0)) return [];
+  const A = new Set(r.atrib || []), la = Math.log10(r.arr12), lp = r.pop ? Math.log10(r.pop) : null;
+  const out = [];
+  for (const x of ATIVOS) {
+    if (x.cns === r.cns || !(x.arr12 > 0) || (isOfic(x) && !isOfic(r))) continue;
+    if (soVagas && !isVago(x)) continue;
+    const B = x.atrib || [], inter = B.filter(a => A.has(a)).length;
+    if (!inter) continue;
+    const jac = inter / new Set([...A, ...B]).size;
+    const d = (1 - jac) * 2 + Math.abs(Math.log10(x.arr12) - la) * 1.5 + (lp != null && x.pop ? Math.abs(Math.log10(x.pop) - lp) * 0.7 : 0.7) + (x.regiao === r.regiao ? 0 : 0.3);
+    out.push([d, x]);
+  }
+  return out.sort((a, b) => a[0] - b[0]).slice(0, n).map(o => o[1]);
+}
+const itemServ = (x, direita) => el('li', {class: 'click', onclick: () => abrirFicha(x.cns)}, el('span', {class: 'r'}, direita), el('b', {}, x.nome || '(sem nome)'),
+  el('div', {class: 'note'}, `${x.cidade}/${x.uf} · ${(x.atrib || []).join(', ')} · `, sitBadges(x, false)));
+
+// ---------- ficha
+const faixaIdhm = v => v >= 0.8 ? 'muito alto' : v >= 0.7 ? 'alto' : v >= 0.6 ? 'médio' : v >= 0.5 ? 'baixo' : 'muito baixo';
+function boxRgv(r) {
+  const t = D.rgv[r.uf]; if (!t && !r.rgvSit) return null;
+  const b = el('div', {class: 'vbox azul'});
+  b.append(el('div', {}, el('b', {}, `Lista de vacâncias do TJ${r.uf} (RGV): `), t?.situacao ? t.situacao.toLowerCase() : 'sem informação no painel do CNJ',
+    t?.envio ? `, enviada ao CNJ em ${dt(t.envio)}` : '', t?.vagasProv != null && t.situacao !== 'CONCURSO EM ANDAMENTO' ? ` (${int.format(t.vagasProv)} vagas de provimento e ${int.format(t.vagasRem)} de remoção no estado)` : '', '.'));
+  if (r.rgvSit) b.append(el('div', {}, 'Nesta lista a serventia aparece como ', el('b', {}, r.rgvTxt || r.rgvSit), r.rgvCrit ? ['; critério de ingresso: ', el('b', {}, r.rgvCrit)] : '', r.rgvData ? `; data mais recente na linha: ${dt(r.rgvData)}` : '', '.'));
+  else if (t?.lidas) b.append(el('div', {class: 'note'}, 'O CNS desta serventia não foi encontrado na lista do TJ.'));
+  const ed = t?.editalDesc || 'edital';
+  const dvac = r.rgvData || r.vagoDesde;
+  const cc = t?.concurso || {};
+  const sitConc = cc.situacao && cc.situacao !== 'em andamento' ? ` Situação do concurso: ${cc.situacao}.` : '';
+  const txt = {
+    noEdital: `Consta no anexo do ${cc.desc || 'edital'}${r.editalCrit ? ` como vaga de ${r.editalCrit.toLowerCase()}` : ''}.${r.editalCrit === 'Remoção' ? ' Vagas de remoção são só para quem já é titular de outra serventia.' : ''}${sitConc}`,
+    foraEdital: `Está vaga, mas não consta no anexo do ${cc.desc || 'edital'} (lista lida automaticamente: ${int.format(cc.lista || 0)} serventias identificadas). Deve ficar para o próximo concurso.${sitConc}`,
+    edital: `Vacância (${dt(dvac)}) anterior ao ${ed} do concurso em andamento: provavelmente está entre as serventias oferecidas. Confirme no anexo do edital.`,
+    proximo: `Vacância (${dt(dvac)}) posterior ao ${ed} do concurso em andamento: pela regra do Provimento CNJ 219/2026 (art. 7º), deve ficar para o próximo concurso.`,
+    ufConcurso: `O TJ${r.uf} está com concurso em andamento${cc.desc ? ` (${cc.desc})` : ''} e esta lista de serventias oferecidas não foi lida aqui: confira no edital se esta serventia foi oferecida.${sitConc}`,
+    rgvVaga: `Consta como vaga na lista do TJ: deve ser oferecida no próximo concurso${r.rgvCrit ? ` como vaga de ${r.rgvCrit.toLowerCase()}` : ''}.${r.rgvCrit === 'Remoção' ? ' Vagas de remoção são só para quem já é titular de outra serventia.' : ''}`,
+  }[r.concurso];
+  if (txt) b.append(el('div', {}, el('b', {}, 'Concurso: '), txt, cc.url ? [' ', el('a', {href: cc.url, target: '_blank', rel: 'noopener'}, 'Abrir o edital ↗')] : ''));
+  if (r.rgvVia === 'nome' && r.rgvNome) b.append(el('div', {class: 'note'}, `A lista do TJ não traz CNS: a linha foi casada pelo município e pelo nome ("${r.rgvNome}"). Confira.`));
+  else if (r.rgvVia === 'ocr') b.append(el('div', {class: 'note'}, 'A lista do TJ é uma imagem: esta linha foi lida por reconhecimento de texto (OCR). Confira.'));
+  if (t?.link) b.append(el('div', {}, el('a', {href: t.link, target: '_blank', rel: 'noopener'}, 'Abrir a lista oficial do TJ ↗'), el('span', {class: 'note'}, ` · ${t.fonte || ''} · leitura automática do PDF${t.mantidoDe ? ` (a lista atual não pôde ser lida; mantida a leitura de ${dt(t.mantidoDe)})` : ''}, confira na lista`)));
+  return b;
+}
+async function abrirFicha(cns) {
+  const r = BY.get(cns); if (!r) return;
+  fichaAberta = cns; escreveHash();
+  const f = $('#ficha'); f.replaceChildren(el('p', {class: 'note'}, 'Carregando…'));
+  $('#ov').classList.add('open'); document.body.style.overflow = 'hidden'; document.body.classList.add('ficha-aberta');
+  try { await garantirUf([r.uf]); } catch (e) {}
+  if (fichaAberta !== cns) return;
+  f.replaceChildren();
+  const det = D.det[cns] || {d: [], r: []};
+  f.append(el('button', {class: 'close noprint', type: 'button', onclick: fecharFicha, 'aria-label': 'Fechar'}, '✕ Fechar'));
+  f.append(el('h2', {}, r.nome || '(sem nome)'));
+  f.append(el('div', {class: 'note'}, `${r.cidade}/${r.uf} · ${r.regiao} · CNS ${r.cns}${r.instalacao ? ' · instalada em ' + r.instalacao : ''}`,
+    CID.has(est.orig) && r.distOrig != null ? ` · ${int.format(r.distOrig)} km em linha reta de ${rotCid(CID.get(est.orig))}` : ''));
+  f.append(el('div', {style: 'margin-top:6px'}, sitBadges(r), ...(r.atrib || []).map(a => el('span', {class: 'badge', title: ATRIB_NOME[a] || a}, ATRIB_NOME[a] || a))));
+  f.append(el('div', {class: 'noprint', style: 'display:flex;gap:8px;margin-top:10px;flex-wrap:wrap'},
+    el('button', {type: 'button', class: favs.has(cns) ? 'primary' : '', onclick: () => { toggleFav(cns); abrirFicha(cns); }}, favs.has(cns) ? `★ Na minha lista (${[...favs].indexOf(cns) + 1}º)` : '☆ Pôr na minha lista'),
+    el('button', {type: 'button', class: cmp.includes(cns) ? 'primary' : '', onclick: () => { toggleCmp(cns); abrirFicha(cns); }}, cmp.includes(cns) ? '⇆ Na comparação' : '⇆ Comparar'),
+    el('button', {type: 'button', onclick: () => window.print()}, '🖨 Imprimir / salvar PDF'),
+    el('button', {type: 'button', onclick: () => copiar(D.siteUrl ? `${D.siteUrl}s/${cns}.html` : location.href, 'Link da ficha copiado (com prévia no WhatsApp)')}, '🔗 Copiar link da ficha'),
+    D.repo ? el('a', {href: linkErro(r), target: '_blank', rel: 'noopener', style: 'align-self:center;font-size:13px'}, 'Reportar erro nesta ficha ↗') : null));
+  if (isVago(r) || (r.situacao && r.situacao !== 'PROVIDO')) {
+    const vb = el('div', {class: 'vbox'});
+    vb.append(el('div', {}, el('b', {}, r.vagoDesde ? `Vaga desde ${dt(r.vagoDesde)} (há ${fmtAnos(r.anosVago)})` : `Situação: ${r.situacao}`)));
+    if (r.motivo) vb.append(el('div', {}, 'Motivo registrado no CNJ: ', r.motivo));
+    if (r.edital) vb.append(el('div', {}, el('b', {}, 'Menção a edital/concurso nas decisões: '), r.edital));
+    const tt = D.ateTitular?.uf?.[r.uf];
+    if (tt?.med != null) vb.append(el('div', {class: 'note'}, `Neste estado (${r.uf}), entre as serventias que receberam titular desde ${D.ateTitular.desde}, o tempo mediano entre a vacância e a posse foi de ${fmtAnos(tt.med)} (metade ficou entre ${fmtAnos(tt.p25)} e ${fmtAnos(tt.p75)}; ${int.format(tt.n)} casos). As que continuam vagas não entram na conta, então a espera real tende a ser maior.`));
+    f.append(vb);
+  }
+  const rb = boxRgv(r); if (rb) f.append(rb);
+  if (r.alertas.length) f.append(el('div', {class: 'vbox alerta'}, el('b', {}, 'Alertas'), ...r.alertas.map(a => el('div', {}, el('b', {}, ALERTAS[a][0] + ': '), a === 'rt' ? `${r.nResp10} responsáveis assumiram nos últimos 10 anos.` : a === 'dv' ? `CNJ: ${r.situacao.toLowerCase()}; lista do TJ: ${(r.rgvTxt || r.rgvSit || '').toLowerCase()}.` : ALERTAS[a][1]))));
+  // números
+  const p = k => r['p_' + k] != null ? `maior que ${r['p_' + k]}% do Brasil` : '';
+  const L = contaLiquido(r);
+  const M = [
+    ['Nota de atratividade', r.nota ?? '—', 'conforme seus pesos'],
+    ['Arrecadação 12m', r.arr12 != null ? brl.format(r.arr12) : '—', p('arr12')],
+    ['Média mensal bruta', r.arr12 != null ? brl.format(r.arr12 / 12) : '—', D.janela.join(' + ')],
+    ['Líquido estimado/mês', L ? brl.format(L.liq / 12) : '—', L ? `após IR; antes do IR ${brl.format(L.antes / 12)}` : 'falta arrecadação ou colaboradores'],
+    ['Arrecadação ' + D.ultimo, r.arrSem != null ? brl.format(r.arrSem) : '—', r.ultDecl ? `último semestre declarado: ${r.ultDecl.split('-')[1]}º/${r.ultDecl.split('-')[0]}` : ''],
+    ['Crescimento 12m', r.cresc != null ? pct.format(r.cresc) : '—', 'vs 12 meses anteriores'],
+    ['Variação semestral', r.cv != null ? pct0.format(r.cv) : '—', r.cv != null ? (r.cv < 0.15 ? 'receita estável' : r.cv < 0.35 ? 'oscila moderadamente' : 'oscila muito') : ''],
+    ['Atos 12m', r.atos12 != null ? int.format(r.atos12) : '—', r.atos12 && r.arr12 ? 'ticket médio ' + brl.format(r.arr12 / r.atos12) : ''],
+    ['Colaboradores', r.colab != null ? int.format(r.colab) : '—', r.clt != null ? `${int.format(r.clt)} CLT` : ''],
+    ['Por colaborador', r.porColab != null ? brl.format(r.porColab) : '—', p('porColab')],
+  ];
+  const grade = lista => { const g = el('div', {class: 'mgrid'}); for (const [l, v, s] of lista) g.append(el('div', {}, el('div', {class: 'lbl'}, l), el('div', {class: 'v'}, String(v)), el('div', {class: 'p'}, s))); return g; };
+  f.append(grade(M));
+  if (r.faixa) f.append(el('div', {class: 'vbox azul'}, el('b', {}, 'Declaração mais recente: '), r.faixa, '. O CNJ passou a mostrar este semestre sem o valor exato; os números acima usam os semestres com valor.'));
+  if (L) {
+    const P = L.P, pc = v => v.toLocaleString('pt-BR', {maximumFractionDigits: 2});
+    const lin = [['Receita bruta (12m)', L.b], [`ISS (${pc(P.iss)}%)`, -L.iss], [`Repasses (${pc(P.rep)}%)`, -L.rep], [`Custeio (${pc(P.custeio)}%)`, -L.cus],
+      [`Folha CLT: ${int.format(L.clt)} × ${brl.format(P.sal)} + ${pc(P.enc)}% encargos`, -L.fClt], [`Demais colaboradores: ${int.format(L.outros)} × ${brl.format(P.naoClt)}`, -L.fOut],
+      ['Antes do IR', L.antes], [`IR (${pc(P.ir)}%)`, -L.ir], ['Líquido estimado (12m)', L.liq], ['Por mês', L.liq / 12]];
+    const tb = el('table', {class: 'conta'}); for (const [t, v] of lin) tb.append(el('tr', {}, el('td', {}, t), el('td', {class: v < 0 ? 'neg' : ''}, brl.format(v))));
+    f.append(el('details', {}, el('summary', {}, 'Como o líquido foi estimado'), tb,
+      el('p', {class: 'note'}, 'Premissas ajustáveis no painel de filtros ("Renda líquida estimada"), também por estado. ', PREM_UF[r.uf]?.nota ? `Regra do estado (${r.uf}): ${PREM_UF[r.uf].nota} ` : '', /interino/i.test(r.sitResp || '') ? 'Hoje a serventia tem interino, cuja renda é limitada ao teto (90,25% do subsídio de ministro do STF); o excedente vai ao Tribunal. O titular aprovado em concurso não tem esse limite.' : '')));
+  }
+  // histórico
+  f.append(el('h3', {}, 'Arrecadação semestral (desde 2010)'));
+  const lgd = el('div', {class: 'legend'});
+  const ch = el('div', {class: 'chart'}); f.append(lgd, ch);
+  let mesmos = ATIVOS.filter(x => x.uf === r.uf && x.cns !== cns && (x.atrib || []).join() === (r.atrib || []).join());
+  let grupo = `das ${mesmos.length} serventias de ${r.uf} com as mesmas atribuições`;
+  if (mesmos.length < 3) { mesmos = ATIVOS.filter(x => x.uf === r.uf && x.cns !== cns); grupo = `das ${mesmos.length} serventias ativas de ${r.uf}`; }
+  const medUf = D.pers.map((_, i) => median(mesmos.map(x => (D.hist[x.cns] || [])[i])));
+  [[r.cidade + '/' + r.uf, 'var(--accent)'], ['Mediana ' + grupo, 'var(--muted)']].forEach(([t, c]) => { const s = el('span'); const b = el('i'); b.style.background = c; s.append(b, t); lgd.append(s); });
+  // concorrência e qualidade de vida
+  const viz = ATIVOS.filter(x => x.ibge && x.ibge === r.ibge && x.cns !== cns && (x.atrib || []).some(a => (r.atrib || []).includes(a))).sort((a, b) => (b.arr12 ?? -1) - (a.arr12 ?? -1));
+  const conc = el('div', {});
+  conc.append(el('h3', {}, `Concorrência em ${r.cidade}`));
+  conc.append(el('p', {class: 'note', style: 'font-size:13px;margin:0 0 6px'}, viz.length ? `${int.format(viz.length)} outras serventias ativas no município com atribuição em comum.` : 'Nenhuma outra serventia ativa no município com as mesmas atribuições.',
+    r.part != null && viz.length ? ` Esta fica com ${pct0.format(r.part)} da arrecadação somada delas.` : '', r.unica ? ` Única do município em: ${r.unica.split(',').map(a => ATRIB_NOME[a] || a).join(', ')}.` : ''));
+  const lc = el('ul', {class: 'tl'}); viz.slice(0, 8).forEach(x => lc.append(itemServ(x, x.arr12 != null ? brlC.format(x.arr12) : '—'))); conc.append(lc);
+  if (viz.length > 8) conc.append(el('div', {class: 'note'}, `e mais ${viz.length - 8}.`));
+  const qv = el('div', {});
+  qv.append(el('h3', {}, 'Qualidade de vida e acesso'));
+  const Q = [
+    ['IDH-M (2010)', r.idhm != null ? dec3.format(r.idhm) : '—', r.idhm != null ? `${faixaIdhm(r.idhm)}; ${p('idhm')}` : ''],
+    ['Homicídios/100 mil hab.', r.hom != null ? dec1.format(r.hom) : '—', r.homN != null ? `média anual; ${int.format(r.homN)} óbitos em ${D.homAnos?.[0]}–${D.homAnos?.at(-1)}` : ''],
+    ['Capital de carro', r.capital ? 'é a capital' : r.capKm != null ? `${int.format(r.capKm)} km` : r.distCap != null ? `~${int.format(r.distCap)} km` : '—', r.capital ? '' : r.capKm != null ? fmtMin(r.capMin) : 'linha reta (sem rota calculada)'],
+    ['Cidade de 100 mil+ mais próxima', r.polo === '' ? 'a própria cidade' : r.polo || '—', r.polo ? `${r.poloKm != null ? int.format(r.poloKm) + ' km' : ''}${r.poloMin != null ? ' · ' + fmtMin(r.poloMin) : ''}` : ''],
+    ['Aeroporto com voo regular', r.aero || '—', r.aeroKm != null ? `${int.format(r.aeroKm)} km em linha reta` : ''],
+    ['Ensino superior presencial', r.cursos ? `${int.format(r.cursos)} cursos` : 'nenhum curso', r.cursos ? `${int.format(r.iesN)} instituições${r.iesPub ? `, ${int.format(r.iesPub)} pública(s)` : ', nenhuma pública'} (INEP ${D.iesAno})` : 'no município'],
+    ['População (' + D.popAno + ')', r.pop != null ? int.format(r.pop) : '—', p('pop')],
+    ['PIB per capita (2023)', r.pibpc != null ? brl.format(r.pibpc) : '—', p('pibpc')],
+  ];
+  if (D.rais) {
+    const su = D.rais.uf?.[r.uf];
+    Q.push(['Salário mediano em cartórios', r.salCart != null ? brl.format(r.salCart) : '—',
+      r.salCart != null ? `no município, ${int.format(r.salCartN)} contratos CLT (RAIS ${D.rais.ano})${su?.mediana ? `; ${r.uf}: ${brl.format(su.mediana)}` : ''}`
+        : su?.mediana ? `poucos contratos no município; ${r.uf}: ${brl.format(su.mediana)} (RAIS ${D.rais.ano})` : `RAIS ${D.rais.ano}`]);
+  }
+  qv.append(grade(Q));
+  f.append(el('div', {class: 'two'}, conc, qv));
+  // parecidas
+  const par = parecidas(r, 5, false), parV = parecidas(r, 5, true);
+  if (par.length || parV.length) {
+    const l1 = el('ul', {class: 'tl'}); par.forEach(x => l1.append(itemServ(x, x.arr12 != null ? brlC.format(x.arr12) : '—')));
+    const l2 = el('ul', {class: 'tl'}); parV.forEach(x => l2.append(itemServ(x, x.arr12 != null ? brlC.format(x.arr12) : '—')));
+    if (!parV.length) l2.append(el('li', {class: 'note'}, 'Nenhuma vaga parecida.'));
+    f.append(el('div', {class: 'two'}, el('div', {}, el('h3', {}, 'Serventias parecidas'), l1), el('div', {}, el('h3', {}, 'Parecidas e vagas'), l2)));
+  }
+  // decisões e responsáveis
+  const two = el('div', {class: 'two'});
+  const ld = el('ul', {class: 'tl'});
+  for (const [d, s, proc, txt] of det.d) ld.append(el('li', {}, el('span', {class: 'd'}, dt(d)), el('span', {class: 'badge' + ((s || '').startsWith('VAGO') ? ' b-vago' : '')}, s || '—'), proc ? el('div', {class: 'note'}, proc) : null, txt ? el('div', {}, txt) : null));
+  if (!det.d.length) ld.append(el('li', {class: 'note'}, 'Sem decisões registradas.'));
+  const lr = el('ul', {class: 'tl'});
+  for (const [n, s, a, b] of det.r) lr.append(el('li', {}, el('b', {}, n || '—'), el('div', {class: 'note'}, `${s || ''} · ${dt(a)} até ${b ? dt(b) : 'hoje'}`)));
+  if (!det.r.length) lr.append(el('li', {class: 'note'}, r.resp ? `${r.resp} (${r.sitResp || ''}) desde ${dt(r.respDesde)}` : 'Sem histórico.'));
+  two.append(el('div', {}, el('h3', {}, 'Decisões (mais recentes primeiro)'), ld), el('div', {}, el('h3', {}, 'Responsáveis'), lr));
+  f.append(two);
+  const evs = D.eventos.filter(e => e[1] === cns);
+  if (evs.length) { const le = el('ul', {class: 'tl'}); evs.forEach(([d, , t, txt]) => le.append(el('li', {}, el('span', {class: 'd'}, dt(d)), el('span', {class: 'badge ' + (EVT[t]?.[1] || '')}, EVT[t]?.[0] || t), ' ', txt))); f.append(el('h3', {}, 'Mudanças recentes'), le); }
+  f.append(el('h3', {}, 'Contato'), el('div', {class: 'note', style: 'font-size:13px'}, [r.end, r.cep && 'CEP ' + r.cep, r.tel && 'Tel. ' + r.tel, r.email].filter(Boolean).join(' · ') || '—'));
+  f.append(el('p', {class: 'note', style: 'margin-top:14px'}, `Fontes: CNJ/Justiça Aberta, listas de vacâncias dos TJs, IBGE, PNUD, DATASUS, INEP, OurAirports e OSRM. Dados de ${D.geradoEm}; confirme sempre no edital e no cartório.`));
+  graficoHist(ch, [{n: r.cidade, v: D.hist[cns] || [], c: 'var(--accent)', w: 2.6}, {n: 'Mediana ' + r.uf, v: medUf, c: 'var(--muted)', dash: '5 4'}]);
+  $('#ov').scrollTop = 0;
+}
+function fecharFicha() { $('#ov').classList.remove('open'); document.body.style.overflow = ''; document.body.classList.remove('ficha-aberta'); fichaAberta = null; escreveHash(); }
+$('#ov').addEventListener('click', e => { if (e.target.id === 'ov') fecharFicha(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && fichaAberta) fecharFicha(); });
+
+// ---------- render geral
+function render() {
+  calcDist();
+  COLS = CID.has(est.orig) ? [...COLS_BASE.slice(0, 5), ['distOrig', 'Distância', 'n'], ...COLS_BASE.slice(5)] : COLS_BASE;
+  if (!COLS.some(c => c[0] === est.ordem)) { est.ordem = 'nota'; est.asc = false; }
+  const lista = filtra();
+  atualizaMbar(lista.length);
+  renderKpis(lista);
+  if (est.tab === 'lista') renderLista(lista);
+  if (est.tab === 'mapa') { const chave = [est.uf, est.reg].join('|'); listaMapa = lista; renderMapa(lista, chave !== ultimoFiltroMapa || !view); ultimoFiltroMapa = chave; }
+  if (est.tab === 'uf') renderUf();
+  if (est.tab === 'mudou') renderMudou();
+  if (est.tab === 'comparar') renderComparar();
+  if (est.tab === 'fav') renderFav();
+  $('#n-mud').textContent = int.format(D.eventos.filter(e => e[0] >= diasAtras(90)).length);
+  escreveHash();
+  const bl = $('#b-lista');
+  if (bl.value !== '' && chaveBusca(buscas[bl.value]?.h) !== chaveBusca(paraHash())) { bl.value = ''; $('#b-del').disabled = true; }
+}
+function chaveBusca(h) { const p = new URLSearchParams(h || ''); p.delete('f'); p.delete('aba'); return p.toString(); }
+function aplicaHashAtual() {
+  const lr = new URLSearchParams(location.hash.replace(/^#/, '')).get('lista');
+  if (lr) listaRecebida = lr.split(',').filter(c => BY.has(c));
+  const f = deHash(location.hash);
+  if (!est.orig) { const o = recuperar('cart_orig', ''); if (CID.has(o)) est.orig = o; }
+  escreveControles(); aplicaAba(); calcNota(); render(); if (f && BY.has(f)) abrirFicha(f); else if (fichaAberta) fecharFicha(); }
+window.addEventListener('hashchange', () => { if (location.hash.replace(/^#/, '') !== paraHash()) aplicaHashAtual(); });
+const vagosBr = R.filter(r => r.status === 'Ativo' && isVago(r) && !isOfic(r)).length;
+const ufsConcurso = Object.entries(D.rgv || {}).filter(([, t]) => t.situacao === 'CONCURSO EM ANDAMENTO').map(([u]) => u).sort();
+$('#lead').textContent = `${int.format(R.length)} serventias extrajudiciais do Brasil, com ${int.format(vagosBr)} vagas não oficializadas. Filtre por situação, concurso, região, atribuição e renda; ajuste a nota e as premissas do líquido; veja mapa, mudanças recentes e a ficha completa de cada uma. Arrecadação dos últimos 12 meses: ${D.janela.join(' + ')}.` +
+  (ufsConcurso.length ? ` TJs com concurso em andamento segundo o CNJ: ${ufsConcurso.join(', ')}.` : '');
+$('#s-jan').textContent = D.janela.join(' + '); $('#s-pop').textContent = D.popAno;
+$('#s-hom').textContent = D.homAnos?.length ? `${D.homAnos[0]} a ${D.homAnos.at(-1)}` : '—'; $('#s-ies').textContent = D.iesAno || '—';
+$('#s-gerado').textContent = `Arquivo gerado em ${D.geradoEm}. Último semestre declarado: ${D.ultimo}. Listas de vacâncias lidas em ${dt(D.rgvGerado)}.`;
+$('#rodape').textContent = `Fontes: CNJ (Justiça Aberta e Painel Nacional de Vacâncias), TJs, IBGE, PNUD, DATASUS, INEP, OurAirports e OSRM/OpenStreetMap. Gerado em ${D.geradoEm}. Dados autodeclarados ou lidos automaticamente: sempre confirme no edital do TJ.`;
+$('#n-fav').textContent = favs.size;
+if (SITE) $('#csv').after(el('a', {href: 'serventias_nacional.xlsx', download: '', style: 'align-self:center;font-size:13px'}, 'Planilha completa (Excel)'));
+$('#rodape').append(el('div', {style: 'margin-top:6px'}, SITE ? [el('a', {href: 's/'}, 'Cartórios por estado (páginas de cada serventia)'), ' · '] : '',
+  D.repo ? el('a', {href: `https://github.com/${D.repo}/issues/new/choose`, target: '_blank', rel: 'noopener'}, 'Reportar erro ou sugerir melhoria ↗') : ''));
+aplicaHashAtual();
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
+})();
+</script>
+</body>
+</html>

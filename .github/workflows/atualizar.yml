@@ -1,0 +1,74 @@
+# Atualização mensal automática do painel de cartórios (GitHub Actions + GitHub Pages).
+# Roda todo dia 20 às 06h (Brasília) e também pelo botão "Run workflow" na aba Actions.
+# Coleta tudo de novo no Justiça Aberta, relê as listas de vacância dos TJs, monta o site,
+# confere se a coleta veio completa, guarda o retrato da coleta (para a aba "O que mudou")
+# e publica o site no branch gh-pages, que o GitHub Pages serve.
+name: Atualizar painel de cartórios
+
+on:
+  schedule:
+    - cron: "0 9 20 * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: atualizar-painel
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Dependências
+        run: pip install -r requirements.txt
+
+      - name: Xpdf (pdftotext com a opção -table, usado para ler as listas de vacância)
+        run: |
+          curl -sSL https://dl.xpdfreader.com/xpdf-tools-linux-4.06.tar.gz | tar xz
+          echo "PDFTOTEXT=$PWD/xpdf-tools-linux-4.06/bin64/pdftotext" >> "$GITHUB_ENV"
+
+      - name: Coletar Justiça Aberta (todas as UFs)
+        run: python -u coletar_nacional.py --workers 6
+
+      - name: Listas de vacância dos TJs (Painel Nacional de Vacâncias do CNJ)
+        run: python -u rgv.py
+        continue-on-error: true
+
+      - name: Montar painel, site e planilha
+        run: python -u montar_nacional.py
+
+      - name: Conferir se a coleta veio completa (senão o site anterior continua no ar)
+        run: |
+          python - <<'PY'
+          import json, sys
+          n = len(json.load(open("site/dados/base.json", encoding="utf-8"))["rows"])
+          print(f"{n} serventias no site")
+          sys.exit(0 if n >= 11000 else "Coleta incompleta: nada foi publicado.")
+          PY
+
+      - name: Guardar o retrato desta coleta no repositório
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/snapshots data/editais/rgv.json
+          git commit -q -m "Atualização mensal $(date +%Y-%m-%d)" || echo "Nada novo para guardar"
+          git pull -q --rebase && git push -q
+
+      - name: Publicar o site (branch gh-pages)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd site
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Painel $(date +%Y-%m-%d)"
+          git push -f -q "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages

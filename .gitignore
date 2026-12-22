@@ -1,0 +1,15 @@
+# gerado a cada coleta (refeito pela atualização mensal)
+data/full/
+data/lista/
+data/cns/
+data/uf_protesto/
+data/editais/*/
+site/
+painel_nacional.html
+painel_protesto.html
+*.xlsx
+*.log
+data/externos/*.log
+__pycache__/
+.claude/
+xpdf-tools-*/

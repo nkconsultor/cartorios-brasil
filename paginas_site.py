@@ -121,7 +121,7 @@ def gerar(site, regs, concurso_txt, janela, gerado_iso):
                   ("Concurso", conc or None),
                   ("Edital", f"vaga de {r['editalCrit'].lower()}" if r.get("editalCrit") else None),
                   ("Lista de vacâncias do TJ", " · ".join(x for x in (r.get("rgvSit"), r.get("rgvCrit") and r["rgvCrit"].lower()) if x) or None),
-                  ("Colaboradores", str(r["colab"]) if r.get("colab") is not None else None),
+                  ("Colaboradores", f"{int(round(r['colab'])):,}".replace(",", ".") if r.get("colab") is not None else None),
                   ("Município", f"{int(r['pop']):,} habitantes".replace(",", ".") if r.get("pop") else None)]
         dl = "\n".join(f"<dt>{e(k)}</dt><dd>{e(v)}</dd>" for k, v in linhas if v)
         corpo = f"""<p class="note"><a href="../">Cartórios do Brasil — painel para concursados</a> › <a href="{e(r['uf'])}.html">{e(NOME_UF.get(r['uf'], r['uf']))}</a></p>

@@ -94,7 +94,7 @@ A API do CNJ limita o ritmo de quem consulta de fora do Brasil (responde "HTTP 4
 GitHub leva umas 5 horas (no Brasil, uns 20 minutos). Como cada etapa do GitHub pode durar no máximo 6 horas, o
 workflow tem duas: `coletar` para sozinha depois de 5 horas e `atualizar` continua de onde ela parou; se ainda
 faltar mais de 2% das serventias, nada é publicado. Para testar o workflow sem publicar, use **Run workflow** com
-o campo de UFs preenchido (ex.: `RR,AP`).
+o campo de UFs preenchido (ex.: `DF,RR,AP`): coleta só essas UFs e relê as listas dos TJs.
 
 Para montar em outro repositório: envie esta pasta (o `.gitignore` deixa de fora o cache grande), rode o workflow
 uma vez e, em Settings → Pages, escolha "Deploy from a branch" → `gh-pages` / `(root)`.

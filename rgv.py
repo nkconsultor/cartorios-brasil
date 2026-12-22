@@ -18,6 +18,7 @@ import glob
 import json
 import os
 import re
+import time
 import subprocess
 
 import requests
@@ -82,8 +83,17 @@ def ms_para_data(v):
         return None
 
 
-def baixar(url, destino):
-    r = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=180)
+def baixar(url, destino, tentativas=4):
+    """Baixa um PDF. Se o servidor pedir calma (HTTP 429) ou oscilar (5xx), espera e tenta de novo:
+    o servidor de formulários do CNJ limita o ritmo de quem acessa de fora do Brasil, como o GitHub."""
+    for tent in range(tentativas):
+        r = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=180)
+        if r.status_code in (429, 500, 502, 503, 504) and tent < tentativas - 1:
+            pedido = r.headers.get("Retry-After", "")
+            espera = min(int(pedido), 300) if pedido.isdigit() else 0
+            time.sleep(max(espera, 20 * (tent + 1)))
+            continue
+        break
     r.raise_for_status()
     if not r.content.startswith(b"%PDF"):
         raise ValueError("não é PDF")
@@ -164,6 +174,7 @@ def main():
                 baixar(t["link"], os.path.join(OUT, uf, "rgv.pdf"))
             except Exception as e:  # mantém o PDF anterior, se houver
                 print(f"  {uf}: falha ao baixar ({e})")
+            time.sleep(2)  # sem pressa: são ~30 arquivos no mesmo servidor
 
     # editais de concurso: lista exata das serventias oferecidas
     no_edital = {}

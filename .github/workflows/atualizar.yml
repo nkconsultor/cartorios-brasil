@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       ufs:
-        description: "Só para teste: coletar apenas estas UFs (ex.: RR,AP), sem publicar nada. Vazio = atualização completa."
+        description: "Só para teste: coletar apenas estas UFs (ex.: DF,RR,AP) e reler as listas dos TJs, sem publicar nada. Vazio = atualização completa."
         required: false
         default: ""
 
@@ -91,7 +91,6 @@ jobs:
         run: python -u coletar_nacional.py --workers 6 --ate-min 240 --exigir 0.98 --ufs "$UFS"
 
       - name: Listas de vacância dos TJs e editais dos concursos (Painel Nacional de Vacâncias do CNJ)
-        if: ${{ !inputs.ufs }}
         run: python -u rgv.py
         continue-on-error: true
 

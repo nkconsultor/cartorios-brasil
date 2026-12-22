@@ -13,3 +13,6 @@ data/externos/*.log
 __pycache__/
 .claude/
 xpdf-tools-*/
+data/rais/
+data/externos/*/
+data/rais_coleta.log

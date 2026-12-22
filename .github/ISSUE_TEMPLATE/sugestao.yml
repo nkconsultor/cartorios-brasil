@@ -1,0 +1,10 @@
+name: Sugestão de melhoria
+description: Uma ideia para o painel
+labels: ["sugestão"]
+body:
+  - type: textarea
+    id: ideia
+    attributes:
+      label: Sua sugestão
+    validations:
+      required: true

@@ -3,12 +3,22 @@
 # Coleta tudo de novo no Justiça Aberta, relê as listas de vacância dos TJs, monta o site,
 # confere se a coleta veio completa, guarda o retrato da coleta (para a aba "O que mudou")
 # e publica o site no branch gh-pages, que o GitHub Pages serve.
+#
+# A API do CNJ limita o ritmo de quem consulta de fora do Brasil (responde "HTTP 429" e a coleta
+# espera e tenta de novo), então coletar as ~12 mil serventias leva umas 5 horas. Cada etapa
+# (job) do GitHub pode durar no máximo 6 horas, por isso a coleta começa na etapa "coletar",
+# que para sozinha antes do limite, e a etapa "atualizar" continua de onde ela parou.
 name: Atualizar painel de cartórios
 
 on:
   schedule:
     - cron: "0 9 20 * *"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      ufs:
+        description: "Só para teste: coletar apenas estas UFs (ex.: RR,AP), sem publicar nada. Vazio = atualização completa."
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -17,10 +27,13 @@ concurrency:
   group: atualizar-painel
   cancel-in-progress: false
 
+env:
+  UFS: ${{ inputs.ufs }}
+
 jobs:
-  atualizar:
+  coletar:
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
 
@@ -31,22 +44,63 @@ jobs:
       - name: Dependências
         run: pip install -r requirements.txt
 
+      - name: Coletar Justiça Aberta (até 5 horas; o que faltar continua na etapa seguinte)
+        run: python -u coletar_nacional.py --workers 6 --ate-min 300 --ufs "$UFS"
+
+      - name: Guardar a coleta para a etapa seguinte
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coleta
+          path: |
+            data/lista
+            data/full
+          retention-days: 3
+          if-no-files-found: error
+
+  atualizar:
+    needs: coletar
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Dependências
+        run: |
+          pip install -r requirements.txt
+          # OCR em português: a lista de vacâncias do TJDFT é uma imagem
+          sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-por
+
       - name: Xpdf (pdftotext com a opção -table, usado para ler as listas de vacância)
         run: |
           curl -sSL https://dl.xpdfreader.com/xpdf-tools-linux-4.06.tar.gz | tar xz
           echo "PDFTOTEXT=$PWD/xpdf-tools-linux-4.06/bin64/pdftotext" >> "$GITHUB_ENV"
 
-      - name: Coletar Justiça Aberta (todas as UFs)
-        run: python -u coletar_nacional.py --workers 6
+      - name: Trazer a coleta da etapa anterior
+        uses: actions/download-artifact@v4
+        with:
+          name: coleta
+          path: data
 
-      - name: Listas de vacância dos TJs (Painel Nacional de Vacâncias do CNJ)
+      - name: Completar a coleta (para se faltar mais de 2% das serventias)
+        run: python -u coletar_nacional.py --workers 6 --ate-min 240 --exigir 0.98 --ufs "$UFS"
+
+      - name: Listas de vacância dos TJs e editais dos concursos (Painel Nacional de Vacâncias do CNJ)
+        if: ${{ !inputs.ufs }}
         run: python -u rgv.py
         continue-on-error: true
 
       - name: Montar painel, site e planilha
+        if: ${{ !inputs.ufs }}
         run: python -u montar_nacional.py
 
       - name: Conferir se a coleta veio completa (senão o site anterior continua no ar)
+        if: ${{ !inputs.ufs }}
         run: |
           python - <<'PY'
           import json, sys
@@ -56,6 +110,7 @@ jobs:
           PY
 
       - name: Guardar o retrato desta coleta no repositório
+        if: ${{ !inputs.ufs }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -64,6 +119,7 @@ jobs:
           git pull -q --rebase && git push -q
 
       - name: Publicar o site (branch gh-pages)
+        if: ${{ !inputs.ufs }}
         env:
           TOKEN: ${{ github.token }}
         run: |

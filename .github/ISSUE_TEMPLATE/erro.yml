@@ -1,0 +1,33 @@
+name: Erro nos dados de uma serventia
+description: Algo na ficha não confere com a fonte oficial (situação, edital, arrecadação, lista do TJ...)
+title: "Erro na ficha "
+labels: ["erro nos dados"]
+body:
+  - type: input
+    id: cns
+    attributes:
+      label: CNS da serventia
+      description: Aparece na ficha, ao lado da cidade
+      placeholder: "005827"
+    validations:
+      required: true
+  - type: input
+    id: serventia
+    attributes:
+      label: Serventia
+      placeholder: Nome — cidade/UF
+  - type: textarea
+    id: erro
+    attributes:
+      label: O que está errado
+      description: O que o painel mostra e o que deveria mostrar
+    validations:
+      required: true
+  - type: input
+    id: fonte
+    attributes:
+      label: Fonte oficial que mostra o dado certo
+      description: Link do edital, da lista de vacâncias do TJ, do Justiça Aberta etc.
+  - type: markdown
+    attributes:
+      value: "Não coloque aqui CPF, telefone ou outros dados pessoais: esta página é pública."

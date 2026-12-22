@@ -112,8 +112,14 @@ def main():
     ap.add_argument("--refresh", action="store_true")
     ap.add_argument("--refresh-arrec", action="store_true")
     ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--ate-min", type=float, default=0,
+                    help="parar de começar serventias novas depois de N minutos (o resto fica para a próxima execução, "
+                         "que continua de onde parou porque o que já foi baixado fica em data/full)")
+    ap.add_argument("--exigir", type=float, default=0,
+                    help="falhar se a fração de serventias detalhadas ficar abaixo deste valor (ex.: 0.98)")
     a = ap.parse_args()
     ufs = [u.strip().upper() for u in a.ufs.split(",")] if a.ufs else TODAS_UFS
+    inicio = time.time()
 
     print("1) Listando serventias (todas as atribuições)...", flush=True)
     todos = []
@@ -122,16 +128,32 @@ def main():
     print(f"   {len(todos)} serventias", flush=True)
 
     print("2) Detalhando cada serventia...", flush=True)
-    t0, feitos = time.time(), 0
+    t0, feitos, pulados = time.time(), 0, 0
+
+    def tarefa(cns):
+        # com limite de tempo, as serventias que ainda não começaram ficam para a próxima execução
+        if a.ate_min and time.time() - inicio > a.ate_min * 60:
+            return False
+        detalhar(cns, a.refresh, a.refresh_arrec)
+        return True
+
     with ThreadPoolExecutor(a.workers) as ex:
-        futs = [ex.submit(detalhar, s["cns"], a.refresh, a.refresh_arrec) for s in todos]
+        futs = [ex.submit(tarefa, s["cns"]) for s in todos]
         for fu in as_completed(futs):
-            fu.result()
+            if not fu.result():
+                pulados += 1
             feitos += 1
             if feitos % 200 == 0 or feitos == len(todos):
                 el = time.time() - t0
                 erros = ", ".join(f"{k}: {v}" for k, v in ERROS.items()) or "nenhum"
                 print(f"   {feitos}/{len(todos)}  ({el/60:.0f} min)  falhas/retentativas: {erros}", flush=True)
+    if pulados:
+        print(f"Limite de {a.ate_min:g} min atingido: {pulados} serventias ficaram para a próxima execução.", flush=True)
+    faltam = sum(1 for s in todos if not os.path.exists(os.path.join(DATA, "full", f"{s['cns']}.json")))
+    print(f"Detalhadas: {len(todos) - faltam} de {len(todos)}", flush=True)
+    if a.exigir and len(todos) and (len(todos) - faltam) / len(todos) < a.exigir:
+        print(f"::error::Coleta incompleta: faltam {faltam} serventias. Nada será publicado.", flush=True)
+        return 1
     print("Pronto. Agora rode: python montar_nacional.py", flush=True)
 
 

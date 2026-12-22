@@ -4,6 +4,7 @@ Relação Geral de Vacâncias (RGV) — Provimento CN/CNJ 219/2026.
 1) Consulta o Painel Nacional de Vacâncias da Corregedoria Nacional (Power BI público) -> situação por tribunal
 2) Baixa a lista oficial (PDF) enviada por cada TJ (+ listas extras conhecidas, ex.: TJBA)
 3) Lê as linhas de cada lista que trazem o CNS e extrai: situação na lista, critério (provimento/remoção) e datas
+   (listas com o CNS quebrado, sem CNS ou sem texto: leitores_rgv.py)
 
     python rgv.py              (tudo)
     python rgv.py --so-ler     (só reprocessa os PDFs já baixados)
@@ -22,6 +23,7 @@ import subprocess
 import requests
 
 from coletar_rgv import main as consultar_painel
+from leitores_rgv import LEITURA, ler_edital, ler_especial
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(BASE, "data", "editais")
@@ -30,9 +32,35 @@ PDFTOTEXT = os.environ.get("PDFTOTEXT", "pdftotext")
 EXTRAS = {
     "BA": ("https://www.tjba.jus.br/extrajudicial/wp-content/uploads/2026/07/Lista-de-vacancia-DJE-01jul2026.pdf",
            "Portaria COGEX nº 195/2026 (DJE 01/07/2026)"),
+    "MG": ("https://www8.tjmg.jus.br/institucional/at/pdf/cav00202026.pdf",
+           "Aviso nº 20/CGJ/2026 (DJe 15/07/2026)"),
 }
-# data do edital do concurso em andamento (vacâncias posteriores vão para o concurso seguinte — Prov. 219/2026, art. 7º)
-EDITAL_EM_ANDAMENTO = {"BA": ("2025-12-17", "Edital nº 1, de 17/12/2025")}
+# Concursos em andamento ou parados: edital, situação e, quando o anexo do edital traz o CNS, a lista exata das
+# serventias oferecidas (o painel do CNJ não traz essa lista). Atualize aqui quando sair edital novo.
+# "data" é a do edital: sem a lista, vacâncias posteriores a ela vão para o concurso seguinte (Prov. 219/2026, art. 7º).
+CONCURSOS = {
+    "BA": {"desc": "Edital nº 1 – TJBA Notários, de 17/12/2025 (Cebraspe); lista republicada pelo Edital nº 2, de 03/03/2026",
+           "data": "2025-12-17", "situacao": "em andamento",
+           "url": "https://www.tjba.jus.br/portal/wp-content/uploads/2026/03/Edital-2_2026-Cartorios.pdf"},
+    "MS": {"desc": "VI Concurso — Edital nº 01/2025, de 06/10/2025 (FGV)", "data": "2025-10-06", "situacao": "em andamento",
+           "url": "https://conhecimento.fgv.br/sites/default/files/concursos/edital-tjms-notarial-2025-com-2a-retificacao.pdf"},
+    "RN": {"desc": "Edital nº 01/2025 (FGV), retificado em 28/09/2026", "data": "2025-09-15", "situacao": "em andamento",
+           "url": "https://conhecimento.fgv.br/sites/default/files/concursos/tjrn-notario-edital-retificado-28.09.26.pdf"},
+    "MT": {"desc": "Edital TJMT/DGP nº 48, de 20/10/2025 (Cebraspe); lista do Edital TJMT/CGJ nº 04/2026",
+           "data": "2025-10-20", "situacao": "em andamento",
+           "url": "https://cdn.cebraspe.org.br/concursos/tj_mt_25_notarios/arquivos/"
+                  "6500401BB1E96C8AF9F9DA0910FF96202FF79B66FE7A9E9E516DFAA4B169DF9B.pdf"},
+    "PA": {"desc": "Edital nº 001/2025, de 25/06/2025 (IESES)", "data": "2025-06-25",
+           "situacao": "suspenso por liminar do CNJ em 07/05/2026 (situação posterior não confirmada)",
+           "url": "https://concursos-serventias.cloud.cnj.jus.br/concurso/"
+                  "ii-concurso-publico-de-provas-e-titulos-para-outorga-de-serventias-vagas-do-estado-do-para/NDg=/MTk2Nw=="},
+    "MG": {"desc": "Edital nº 1/2024",
+           "situacao": "suspenso e parcialmente anulado pelo CNJ em 2026; nova comissão examinadora nomeada em 20/07/2026"},
+    "PE": {"desc": "Edital nº 1, de 17/07/2024 (Cebraspe)", "data": "2024-07-17",
+           "situacao": "na fase final de reescolha das serventias (Edital Conjunto nº 14/2026)"},
+    "MA": {"desc": "Edital nº 001/2023",
+           "situacao": "escolha em 30/04/2026, seguida de reescolha; as serventias que sobrarem vão para o próximo concurso"},
+}
 
 CNS_RE = re.compile(r"(?<![\d./-])(\d{2}\.\d{3}-\d|\d{5}-\d|\d{6})(?![\d./-])")
 DATA_RE = re.compile(r"(?<!\d)(\d{1,2})[/.](\d{1,2})[/.](\d{4})(?!\d)")
@@ -102,11 +130,17 @@ def main():
     ap.add_argument("--so-ler", action="store_true")
     a = ap.parse_args()
 
-    lista = {}
+    lista, registros = {}, {}
     for f in glob.glob(os.path.join(BASE, "data", "lista", "*.json")):
         with open(f, encoding="utf-8") as fh:
             for s in json.load(fh):
                 lista[s["cns"]] = s["uf"]
+                registros.setdefault(s["uf"], []).append(s)
+
+    anterior = {}
+    if os.path.exists(os.path.join(OUT, "rgv.json")):
+        with open(os.path.join(OUT, "rgv.json"), encoding="utf-8") as f:
+            anterior = json.load(f)
 
     if a.so_ler and os.path.exists(os.path.join(OUT, "rgv.json")):
         with open(os.path.join(OUT, "rgv.json"), encoding="utf-8") as f:
@@ -118,10 +152,11 @@ def main():
                         "envio": ms_para_data(x.get("data_envio")), "competencia": x.get("periodo"),
                         "total": x.get("total_serventias"), "vagasProv": x.get("vagas_provimento"),
                         "vagasRem": x.get("vagas_remocao"), "link": x.get("link") or None, "fonte": "Painel CNJ"}
-        for uf, (url, desc) in EXTRAS.items():
-            trib.setdefault(uf, {})
-            if not trib[uf].get("link"):
-                trib[uf]["link"], trib[uf]["fonte"] = url, desc
+    for uf, (url, desc) in EXTRAS.items():
+        trib.setdefault(uf, {})
+        if not trib[uf].get("link") or trib[uf].get("link") == url:
+            trib[uf]["link"], trib[uf]["fonte"] = url, desc
+    if not a.so_ler:
         for uf, t in sorted(trib.items()):
             if not t.get("link"):
                 continue
@@ -130,20 +165,52 @@ def main():
             except Exception as e:  # mantém o PDF anterior, se houver
                 print(f"  {uf}: falha ao baixar ({e})")
 
-    anterior = {}
-    if os.path.exists(os.path.join(OUT, "rgv.json")):
-        with open(os.path.join(OUT, "rgv.json"), encoding="utf-8") as f:
-            anterior = json.load(f)
+    # editais de concurso: lista exata das serventias oferecidas
+    no_edital = {}
+    for t in trib.values():
+        t.pop("concurso", None)
+    for uf, cfg in CONCURSOS.items():
+        t = trib.setdefault(uf, {})
+        t["concurso"] = dict(cfg)
+        if not cfg.get("url"):
+            continue
+        pdf = os.path.join(OUT, uf, "edital.pdf")
+        if not a.so_ler:
+            try:
+                baixar(cfg["url"], pdf)
+            except Exception as e:
+                print(f"  {uf}: falha ao baixar o edital ({e})")
+        lidos = {}
+        if os.path.exists(pdf):
+            try:
+                lidos = ler_edital(pdf, {c for c, u in lista.items() if u == uf}, PDFTOTEXT)
+            except Exception as e:
+                print(f"  {uf}: falha ao ler o edital ({e})")
+        if not lidos:  # mantém a leitura anterior
+            lidos = {c: x.get("crit") for c, x in anterior.get("noEdital", {}).items() if x.get("uf") == uf}
+        for c, crit in lidos.items():
+            no_edital[c] = {"uf": uf, "crit": crit}
+        t["concurso"]["lista"] = len(lidos)
+        print(f"{uf}: edital com {len(lidos)} serventias identificadas")
 
     serv = {}
     for uf, t in sorted(trib.items()):
         pdf = os.path.join(OUT, uf, "rgv.pdf")
         t["lidas"] = 0
         t.pop("mantidoDe", None)
+        t.pop("leitura", None)
         if t.get("link") and os.path.exists(pdf):
-            txt = subprocess.run([PDFTOTEXT, "-q", "-enc", "UTF-8", "-table", pdf, "-"],
-                                 capture_output=True).stdout.decode("utf-8", "ignore")
-            achou = ler_lista(uf, txt, {c for c, u in lista.items() if u == uf})
+            cns_uf = {c for c, u in lista.items() if u == uf}
+            if uf in LEITURA:
+                try:
+                    achou, t["leitura"] = ler_especial(uf, pdf, cns_uf, registros.get(uf, []), PDFTOTEXT)
+                except Exception as e:  # leitura especial falhou: fica só o link (ou a leitura anterior, abaixo)
+                    print(f"  {uf}: leitura especial falhou ({e})")
+                    achou = {}
+            else:
+                txt = subprocess.run([PDFTOTEXT, "-q", "-enc", "UTF-8", "-table", pdf, "-"],
+                                     capture_output=True).stdout.decode("utf-8", "ignore")
+                achou = ler_lista(uf, txt, cns_uf)
             t["lidas"] = len(achou)
             for c, r in achou.items():
                 r.pop("ordem", None)
@@ -154,11 +221,12 @@ def main():
                 serv.update(velhas)
                 t["lidas"], t["mantidoDe"] = len(velhas), anterior.get("geradoEm")
                 print(f"  {uf}: lista atual não lida; mantidas {len(velhas)} linhas de {anterior.get('geradoEm')}")
-        if uf in EDITAL_EM_ANDAMENTO:
-            t["edital"], t["editalDesc"] = EDITAL_EM_ANDAMENTO[uf]
+        t.pop("edital", None), t.pop("editalDesc", None)
+        if CONCURSOS.get(uf, {}).get("data"):
+            t["edital"], t["editalDesc"] = CONCURSOS[uf]["data"], CONCURSOS[uf]["desc"]
         print(f"{uf}: {t.get('situacao') or '-':24} lista={'sim' if t.get('link') else 'não'}  serventias lidas={t['lidas']}")
     with open(os.path.join(OUT, "rgv.json"), "w", encoding="utf-8") as f:
-        json.dump({"tribunais": trib, "serventias": serv, "geradoEm": dt.date.today().isoformat()},
+        json.dump({"tribunais": trib, "serventias": serv, "noEdital": no_edital, "geradoEm": dt.date.today().isoformat()},
                   f, ensure_ascii=False, separators=(",", ":"))
     print(f"{len(serv)} serventias com linha na RGV")
 

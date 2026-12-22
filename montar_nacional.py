@@ -22,6 +22,7 @@ import statistics as st
 from collections import Counter, defaultdict
 from datetime import date, timedelta
 
+import paginas_site
 from coletar import DATA, REGIOES, TODAS_UFS
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -48,6 +49,15 @@ CAPITAIS = {
 }
 # premissas padrão da renda líquida estimada (todas ajustáveis no painel)
 PREMISSAS = {"iss": 5, "rep": 0, "custeio": 15, "sal": 2084, "enc": 36, "naoClt": 1200, "ir": 27.5}
+# regras próprias de cada estado, usadas no lugar das premissas gerais (o usuário ainda pode ajustar no painel)
+PREMISSAS_UF = {
+    "SP": {"rep": 37.5, "repRCPN": 16.67,
+           "nota": "pela Lei estadual 11.331/2002 (art. 19), o tabelião ou registrador fica com 62,5% dos emolumentos de "
+                   "notas, imóveis, títulos e documentos, pessoas jurídicas e protesto, e com 83,33% no registro civil; o "
+                   "restante vai ao Estado, à Fazenda, à compensação do registro civil, ao TJ e ao MP.",
+           "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/lei11331.aspx"},
+}
+FATOR_13 = 13.333 / 12  # 13º salário e 1/3 de férias diluídos no mês
 JANELA_EVENTOS = 548  # dias (18 meses) de eventos tirados do histórico de decisões e responsáveis
 RE_PER = re.compile(r"(\d{2})/(\d{2})/(\d{4})")
 RE_TAG = re.compile(r"<[^>]+>")
@@ -178,6 +188,44 @@ def eventos_do_historico(cns, decisoes, responsaveis, desde):
     return unicos
 
 
+PROV_DESDE = 2016  # provimentos a partir deste ano entram na mediana de tempo até o titular
+
+
+def tempos_ate_titular(hist_resp):
+    """Anos entre o início de cada período vago e a posse do titular seguinte (histórico de responsáveis do CNJ).
+    O período vago começa no desligamento do titular anterior ou, sem essa data, no ingresso do primeiro interino."""
+    def dia(x):
+        try:
+            d = date.fromisoformat(str(x)[:10])
+            return d if 1900 < d.year <= date.today().year else None
+        except (TypeError, ValueError):
+            return None
+    rs = sorted((r for r in hist_resp if dia(r.get("data_ingresso"))), key=lambda r: r["data_ingresso"])
+    out = []
+    for i, r in enumerate(rs):
+        if i == 0 or not (r.get("situacao") or "").startswith("Titular"):
+            continue
+        posse = dia(r["data_ingresso"])
+        if posse.year < PROV_DESDE:
+            continue
+        ini = None
+        for p in reversed(rs[:i]):
+            if (p.get("situacao") or "").startswith("Titular"):
+                ini = dia(p.get("data_desligamento")) or ini
+                break
+            ini = dia(p["data_ingresso"])
+        if ini and ini < posse:
+            out.append((posse - ini).days / 365.25)
+    return out
+
+
+def resumo_tempos(v):
+    if len(v) < 5:
+        return {"n": len(v)}
+    q = st.quantiles(v, n=4)
+    return {"n": len(v), "med": round(st.median(v), 1), "p25": round(q[0], 1), "p75": round(q[2], 1)}
+
+
 def main():
     mun, por_nome = carregar_ibge()
     hoje = date.today()
@@ -189,6 +237,7 @@ def main():
             for s in ler(p):
                 lista[s["cns"]] = s
     regs, eventos = [], []
+    tempos = defaultdict(list)
     for cns, s in lista.items():
         p = os.path.join(DATA, "full", f"{cns}.json")
         if not os.path.exists(p):
@@ -198,11 +247,13 @@ def main():
         loc = d.get("localizacao") or {}
         cid = loc.get("cidade") if isinstance(loc.get("cidade"), dict) else {}
         ibge = str(cid.get("codigo_ibge") or "") or por_nome.get((norm(s.get("cidade")), s.get("uf")), "")
-        sem = {}
+        sem, texto = {}, {}
         for a in d.get("arrecadacoes") or []:
             k = periodo(a.get("periodo"))
             if k:
                 sem[k] = (num(a.get("arrecadacao")), num(a.get("atos_praticados")))
+                if sem[k][0] is None and a.get("arrecadacao") not in (None, "", "None"):
+                    texto[k] = limpa(str(a.get("arrecadacao")), 80)  # ex.: faixa de arrecadação, se o CNJ mudar o formato
         resp = s.get("responsavel") if isinstance(s.get("responsavel"), dict) else {}
         situ = s.get("situacao_juridica_cartorio")
         situ = situ.get("descricao", "") if isinstance(situ, dict) else (dados.get("situacao_juridica_cartorio") or "")
@@ -213,6 +264,7 @@ def main():
         lim10 = (hoje - timedelta(days=3653)).isoformat()
         lim5 = (hoje - timedelta(days=1826)).isoformat()
         eventos += eventos_do_historico(cns, decs, hist_resp, desde_ev)
+        tempos[s.get("uf")] += tempos_ate_titular(hist_resp)
         regs.append({
             "cns": cns, "nome": (s.get("denominacao_fantasia") or dados.get("denominacao_fantasia") or "").strip(),
             "cidade": s.get("cidade") or cid.get("nome"), "uf": s.get("uf"),
@@ -230,7 +282,7 @@ def main():
             "tel": s.get("telefone") or loc.get("telefone") or "", "email": s.get("email") or loc.get("email") or "",
             "end": ", ".join(x for x in [s.get("endereco"), s.get("numero"), s.get("bairro")] if x),
             "cep": s.get("cep") or "",
-            "sem": sem,
+            "sem": sem, "semTexto": texto,
             "decisoes": [[(x.get("data_decisao") or "")[:10], x.get("status"), limpa(x.get("numero_do_processo"), 80),
                           limpa(x.get("decisao"), 260 if situ != "PROVIDO" else 140)]
                          for x in sorted(decs, key=lambda x: x.get("data_decisao") or "", reverse=True)[:8 if situ != "PROVIDO" else 3]],
@@ -238,10 +290,19 @@ def main():
         })
 
     # ---- métricas financeiras
-    cont = Counter(p for r in regs for p in r["sem"])
+    # último semestre: o mais recente com VALOR declarado por pelo menos 60% das serventias
+    cont = Counter(p for r in regs for p, v in r["sem"].items() if v[0] is not None)
     ult = max(p for p, c in cont.items() if c >= 0.6 * len(regs))
+    sem_valor = Counter(p for r in regs for p in r.get("semTexto", {}))
+    for p, n in sorted(sem_valor.items()):
+        if p > ult and n >= 0.3 * len(regs):
+            msg = (f"O semestre {p} veio sem valor numérico em {n} serventias (formato novo do CNJ?). "
+                   f"O painel continua no {ult}: ajuste montar_nacional.py para ler o novo formato.")
+            print(("::warning::" if os.environ.get("GITHUB_ACTIONS") else "AVISO: ") + msg)
     p12, p12a = [anterior(ult), ult], [anterior(ult, 3), anterior(ult, 2)]
     for r in regs:
+        novos = sorted(p for p in r["semTexto"] if p > ult)
+        r["faixa"] = f"{r['semTexto'][novos[-1]]} ({novos[-1].split('-')[1]}º sem/{novos[-1].split('-')[0]})" if novos else None
         g = lambda p, i=0: r["sem"].get(p, (None, None))[i]
         v12 = [g(p) for p in p12]
         r["arr12"] = sum(v12) if None not in v12 else None
@@ -285,14 +346,22 @@ def main():
     # ---- Relação Geral de Vacâncias (rgv.py) e concurso
     rgv = ler_opc(os.path.join(EDITAIS, "rgv.json"), {"tribunais": {}, "serventias": {}})
     trib = rgv.get("tribunais", {})
+    no_edital = rgv.get("noEdital", {})
     for r in regs:
         x = rgv["serventias"].get(r["cns"]) or {}
         r["rgvSit"], r["rgvCrit"], r["rgvData"], r["rgvTxt"] = x.get("sit"), x.get("crit"), x.get("data"), x.get("txt")
+        r["rgvVia"], r["rgvNome"] = x.get("via"), x.get("nomeLista")
         t = trib.get(r["uf"]) or {}
+        ne = no_edital.get(r["cns"])
+        r["editalCrit"] = ne.get("crit") if ne else None
         vaga = r["situacao"].startswith("VAGO") or r["rgvSit"] in ("Vaga", "Sub judice")
         conc = ""
-        if vaga and r["status"] == "Ativo":
-            if t.get("situacao") == "CONCURSO EM ANDAMENTO":
+        if ne:  # consta do anexo do edital (lista oficial das serventias oferecidas)
+            conc = "noEdital"
+        elif vaga and r["status"] == "Ativo":
+            if (t.get("concurso") or {}).get("lista"):  # o edital foi lido e ela não está nele
+                conc = "foraEdital"
+            elif t.get("situacao") == "CONCURSO EM ANDAMENTO":
                 dvac = r["rgvData"] or r["vagoDesde"]
                 if t.get("edital") and dvac:
                     conc = "edital" if dvac <= t["edital"] else "proximo"
@@ -365,7 +434,22 @@ def main():
     osrm = ler_opc(os.path.join(EXT, "osrm.json"), {})
     aeros = ler_opc(os.path.join(EXT, "aeroportos.json"), [])
     n_anos = max(1, len(hom.get("anos") or []))
-    mcols = ["lat", "lon", "idhm", "hom", "homN", "capKm", "capMin", "polo", "poloKm", "poloMin", "aero", "aeroKm", "cursos", "iesN", "iesPub"]
+    # ---- RAIS: salário de quem trabalha em cartório (CNAE 6912-5) — premissa de salário por estado e dado do município
+    rais = ler_opc(os.path.join(EXT, "rais.json"), {})
+    cod_uf = {i[:2]: m["uf"] for i, m in mun.items()}
+    premissas, prem_uf, rais_info = dict(PREMISSAS), {u: dict(v) for u, v in PREMISSAS_UF.items()}, None
+    if rais.get("brasil", {}).get("mediana"):
+        # mediana (salário típico), não média: poucos salários muito altos em cartórios grandes puxariam a média
+        # para cima e superestimariam a folha das serventias pequenas, que são a maioria
+        br = rais["brasil"]["mediana"]
+        premissas["sal"] = int(round(br * FATOR_13 / 10) * 10)
+        por_uf_rais = {cod_uf[c]: v for c, v in rais["uf"].items() if c in cod_uf}
+        for uf, x in por_uf_rais.items():
+            if x.get("mediana") and x["n"] >= 30:
+                prem_uf.setdefault(uf, {})["salRel"] = round(x["mediana"] / br, 3)
+        rais_info = {"ano": rais["ano"], "brasil": rais["brasil"], "uf": por_uf_rais}
+    mcols = ["lat", "lon", "idhm", "hom", "homN", "capKm", "capMin", "polo", "poloKm", "poloMin", "aero", "aeroKm", "cursos", "iesN", "iesPub",
+             "salCart", "salCartN"]
     mrows = {}
     for i in sorted({r["ibge"] for r in regs if r["ibge"] in mun}):
         m, o, e = mun[i], osrm.get(i, {}), ies["mun"].get(i, {})
@@ -387,13 +471,14 @@ def main():
                     cap_km, o.get("capMin") if cap_km is not None else None,
                     "" if not polo or polo == i else f"{mun.get(polo, {}).get('nome', '')}/{mun.get(polo, {}).get('uf', '')}",
                     o.get("poloKm"), o.get("poloMin"), aero, akm,
-                    e.get("cursos", 0), e.get("ies", 0), e.get("pub", 0)]
+                    e.get("cursos", 0), e.get("ies", 0), e.get("pub", 0),
+                    (rais.get("mun", {}).get(i[:6]) or {}).get("mediana"), (rais.get("mun", {}).get(i[:6]) or {}).get("n")]
 
     # ---- payload compacto (colunas + linhas)
     cols = ["cns", "nome", "cidade", "uf", "regiao", "ibge", "status", "tipo", "situacao", "atrib", "resp", "sitResp",
             "respDesde", "nResp", "nResp10", "vagoDesde", "anosVago", "motivo", "edital", "instalacao", "colab", "clt",
             "arr12", "arrSem", "cresc", "atos12", "porColab", "cv", "ultDecl", "pop", "pibpc", "capital", "distCap",
-            "conc", "part", "unica", "rgvSit", "rgvCrit", "rgvData", "rgvTxt", "concurso", "alertas",
+            "conc", "part", "unica", "rgvSit", "rgvCrit", "rgvData", "rgvTxt", "rgvVia", "rgvNome", "concurso", "editalCrit", "faixa", "alertas",
             "tel", "email", "end", "cep"]
     rnd = lambda v, n=0: (round(v, n) if n else int(round(v))) if isinstance(v, float) else v
     linhas = []
@@ -420,24 +505,31 @@ def main():
                "geradoEm": hoje.strftime("%d/%m/%Y"), "geradoIso": hoje.isoformat(),
                "popAno": "2026" if os.path.exists(os.path.join(IBGE, "pop2026.json")) else "2025",
                "mun": {"cols": mcols, "rows": mrows}, "homAnos": hom.get("anos"), "iesAno": ies.get("ano"),
+               "cidades": [[int(i), m["nome"], m["uf"], round(m["lat"], 3), round(m["lon"], 3)]
+                           for i, m in sorted(mun.items()) if m.get("lat") is not None],
+               "repo": paginas_site.config().get("repo"),
                "rgv": trib, "rgvGerado": rgv.get("geradoEm"), "eventos": eventos, "snapAnterior": snap_ant,
-               "premissas": PREMISSAS}
+               "premissas": premissas, "premUF": prem_uf, "rais": rais_info,
+               "ateTitular": {"desde": PROV_DESDE, "uf": {u: resumo_tempos(v) for u, v in sorted(tempos.items()) if u},
+                              "brasil": resumo_tempos([x for v in tempos.values() for x in v])}}
     tpl = open(os.path.join(BASE, "painel_nacional_template.html"), encoding="utf-8").read()
     js = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
 
     # arquivo único (dados embutidos)
     out = os.path.join(BASE, "painel_nacional.html")
     with open(out, "w", encoding="utf-8") as f:
-        f.write(tpl.replace("/*__DADOS__*/null", js({**payload, "hist": hist, "det": det}).replace("</", "<\\/")))
+        f.write(tpl.replace("<!--__META__-->", "").replace("/*__DADOS__*/null", js({**payload, "hist": hist, "det": det}).replace("</", "<\\/")))
     print("Gerado:", out, f"({os.path.getsize(out)/1e6:.1f} MB)")
 
     # versão site: base leve + histórico e decisões por UF, carregados quando a ficha/comparação pede
     shutil.rmtree(SITE, ignore_errors=True)
     os.makedirs(os.path.join(SITE, "dados", "uf"))
+    cfg = paginas_site.config()
+    n_vagas = sum(1 for r in regs if r["situacao"].startswith("VAGO") and r["status"] == "Ativo")
     with open(os.path.join(SITE, "index.html"), "w", encoding="utf-8") as f:
-        f.write(tpl)
+        f.write(tpl.replace("<!--__META__-->", paginas_site.meta_index(cfg, len(regs), n_vagas)))
     with open(os.path.join(SITE, "dados", "base.json"), "w", encoding="utf-8") as f:
-        f.write(js({**payload, "site": True}))
+        f.write(js({**payload, "site": True, "siteUrl": cfg["url"]}))
     por_uf = defaultdict(list)
     for r in regs:
         por_uf[r["uf"]].append(r["cns"])
@@ -446,18 +538,31 @@ def main():
             f.write(js({"hist": {c: hist[c] for c in cs}, "det": {c: det[c] for c in cs}}))
     with open(os.path.join(SITE, ".nojekyll"), "w") as f:
         f.write("")
+    n_pag = paginas_site.gerar(SITE, regs, CONCURSO, [rotulo(p) for p in p12], hoje.isoformat())
+    print(f"Páginas por serventia: {n_pag} (+ índice por estado, sitemap.xml e robots.txt)")
     tam = sum(os.path.getsize(p) for p in glob.glob(os.path.join(SITE, "**", "*"), recursive=True) if os.path.isfile(p))
     print(f"Gerado: site/ ({tam/1e6:.1f} MB; base.json {os.path.getsize(os.path.join(SITE, 'dados', 'base.json'))/1e6:.1f} MB)")
 
-    gerar_excel(regs, ult, p12, mrows, mcols)
+    gerar_excel(regs, ult, p12, mrows, mcols, premissas, prem_uf)
     shutil.copy(os.path.join(BASE, "serventias_nacional.xlsx"), os.path.join(SITE, "serventias_nacional.xlsx"))
 
 
-def liquido_padrao(r):
-    """Mesma conta do painel, com as premissas padrão (para a planilha)."""
+def premissas_de(r, premissas, prem_uf):
+    """Premissas do estado da serventia (mesma regra do painel)."""
+    p, e = dict(premissas), prem_uf.get(r["uf"], {})
+    if e.get("salRel") is not None:
+        p["sal"] = round(premissas["sal"] * e["salRel"] / 10) * 10
+    if e.get("rep") is not None:
+        so_rc = r["atrib"] and all(a in ("RCPN", "RIT") for a in r["atrib"])
+        p["rep"] = e["repRCPN"] if so_rc and e.get("repRCPN") is not None else e["rep"]
+    return p
+
+
+def liquido_padrao(r, premissas=PREMISSAS, prem_uf=None):
+    """Mesma conta do painel, com as premissas padrão de cada estado (para a planilha)."""
     if r["arr12"] is None or r["colab"] is None:
         return None
-    p = PREMISSAS
+    p = premissas_de(r, premissas, prem_uf or {})
     clt = r["clt"] or 0
     outros = max(0, r["colab"] - clt)
     b = r["arr12"]
@@ -468,11 +573,12 @@ def liquido_padrao(r):
 ALERTAS = {"sj": "sub judice", "iv": "intervenção", "ex": "lista do TJ: extinta/anexada", "z": "arrecadação zerada",
            "sd": "sem arrecadação declarada", "q": "queda > 30% em 12m", "os": "receita muito oscilante",
            "rt": "alta rotatividade de responsáveis", "dv": "CNJ e lista do TJ divergem"}
-CONCURSO = {"edital": "provável no concurso em andamento", "proximo": "vacância posterior ao edital: próximo concurso",
+CONCURSO = {"noEdital": "no edital do concurso (lista oficial)", "foraEdital": "fora do edital atual (próximo concurso)",
+            "edital": "provável no concurso em andamento", "proximo": "vacância posterior ao edital (próximo concurso)",
             "ufConcurso": "TJ com concurso em andamento", "rgvVaga": "vaga na RGV (aguarda concurso)"}
 
 
-def gerar_excel(regs, ult, p12, mrows, mcols):
+def gerar_excel(regs, ult, p12, mrows, mcols, premissas=PREMISSAS, prem_uf=None):
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.utils import get_column_letter
@@ -483,7 +589,7 @@ def gerar_excel(regs, ult, p12, mrows, mcols):
         m = mrows.get(r["ibge"])
         for c in ("idhm", "hom", "capKm", "polo", "poloKm", "aero", "aeroKm", "cursos"):
             r["m_" + c] = m[mi[c]] if m else None
-        r["liq"] = liquido_padrao(r)
+        r["liq"] = liquido_padrao(r, premissas, prem_uf)
         r["alertasTxt"] = "; ".join(ALERTAS[a] for a in (r["alertas"] or "").split(",") if a)
         r["concursoTxt"] = CONCURSO.get(r["concurso"], "")
     wb = Workbook()
@@ -491,7 +597,7 @@ def gerar_excel(regs, ult, p12, mrows, mcols):
     ws.title = "Serventias"
     cols = [("CNS", "cns", 9, None), ("Serventia", "nome", 46, None), ("Cidade", "cidade", 22, None), ("UF", "uf", 5, None),
             ("Região", "regiao", 12, None), ("Situação", "situacao", 14, None), ("Vaga desde", "vagoDesde", 11, None),
-            ("Anos vaga", "anosVago", 8, "0.0"), ("Concurso", "concursoTxt", 26, None),
+            ("Anos vaga", "anosVago", 8, "0.0"), ("Concurso", "concursoTxt", 26, None), ("Edital: critério", "editalCrit", 11, None),
             ("Lista do TJ (RGV): situação", "rgvSit", 12, None), ("RGV: critério", "rgvCrit", 12, None),
             ("Tipo", "tipo", 13, None), ("Atribuições", "atrib", 24, None),
             ("Status", "status", 9, None), ("Responsável", "resp", 30, None), ("Situação responsável", "sitResp", 18, None),
